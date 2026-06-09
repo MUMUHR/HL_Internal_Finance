@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useMemo, useCallback } from 'react';
+import { useState, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
 import { createClient } from '@/lib/supabase/client';
 import {
@@ -9,6 +9,7 @@ import {
   formatRupiah, formatNumber, todayISO, getDiscountSteps
 } from '@/utils/finance';
 import { Customer, Product } from '@/types';
+import { Plus, Trash2, Wallet, AlertTriangle } from 'lucide-react';
 
 interface LineItem {
   id: string;
@@ -237,35 +238,47 @@ export default function TransactionForm({ customers, products, defaultCustomerId
 
   return (
     <form onSubmit={handleSubmit} className="space-y-6">
-      {/* Basic info */}
-      <div className="card p-6 space-y-5">
-        <h2 className="font-semibold text-slate-800">Informasi Bon</h2>
+      <div className="bg-white rounded-lg border border-[#dbe4f0] shadow-xs p-6 sm:p-7 space-y-6">
+        <div className="flex items-center gap-3 border-b border-slate-100 pb-4">
+          <div className="rounded-lg bg-slate-50 p-3 text-slate-600 border border-[#dbe4f0]/80 shadow-2xs">
+            <Wallet className="w-4 h-4 stroke-[2.2]" />
+          </div>
+          <div>
+            <h2 className="text-sm font-extrabold text-[#172033] tracking-tight">Informasi Bon</h2>
+            <p className="text-[11px] text-slate-400 mt-1">Isi metadata transaksi dan pilih pelanggan sebelum menambahkan produk.</p>
+          </div>
+        </div>
 
-        {/* Bonus toggle */}
-        <div className="flex items-center gap-4 p-4 rounded-xl bg-purple-50 border border-purple-100">
-          <div className="flex-1">
+        <div className="rounded-lg border border-[#dbe4f0] bg-purple-50/80 p-4 grid gap-4 sm:grid-cols-[1fr_auto] items-center">
+          <div>
             <p className="text-sm font-semibold text-purple-800">Bon Bonus</p>
-            <p className="text-xs text-purple-600 mt-0.5">Aktifkan jika ini adalah bon untuk hadiah/bonus gratis pelanggan</p>
+            <p className="text-[11px] text-purple-600 mt-1">Aktifkan jika nota ini adalah bon gratis/bonus untuk pelanggan.</p>
           </div>
           <button
             type="button"
             onClick={() => setIsBonus(!isBonus)}
             className={`relative w-12 h-6 rounded-full transition-colors ${isBonus ? 'bg-purple-500' : 'bg-slate-200'}`}
           >
-            <span className={`absolute top-1 w-4 h-4 bg-white rounded-full shadow transition-transform ${isBonus ? 'translate-x-7' : 'translate-x-1'}`} />
+            <span className={`absolute top-1 w-4 h-4 bg-white rounded-full shadow transition-transform ${isBonus ? '-translate-x-5' : 'translate-x-1'}`} />
           </button>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div className="grid gap-4 sm:grid-cols-2">
           <div>
-            <label className="label">Tanggal</label>
-            <input type="date" className="input-field" value={tanggal} onChange={e => setTanggal(e.target.value)} required />
+            <label className="text-[11px] font-bold text-slate-600 uppercase tracking-[0.15em]">Tanggal</label>
+            <input
+              type="date"
+              className="mt-2 w-full rounded-lg border border-[#dbe4f0] bg-white px-4 py-3 text-sm text-slate-900 outline-none focus:border-[#2563eb] focus:ring-4 focus:ring-blue-100/60 transition"
+              value={tanggal}
+              onChange={e => setTanggal(e.target.value)}
+              required
+            />
           </div>
           <div>
-            <label className="label">Nomor Bon <span className="text-red-500">*</span></label>
+            <label className="text-[11px] font-bold text-slate-600 uppercase tracking-[0.15em]">Nomor Bon</label>
             <input
               type="text"
-              className="input-field font-mono"
+              className="mt-2 w-full rounded-lg border border-[#dbe4f0] bg-white px-4 py-3 text-sm font-mono text-slate-900 outline-none focus:border-[#2563eb] focus:ring-4 focus:ring-blue-100/60 transition"
               placeholder="Contoh: BON-001"
               value={nomorBon}
               onChange={e => setNomorBon(e.target.value)}
@@ -275,9 +288,9 @@ export default function TransactionForm({ customers, products, defaultCustomerId
         </div>
 
         <div>
-          <label className="label">Pelanggan <span className="text-red-500">*</span></label>
+          <label className="text-[11px] font-bold text-slate-600 uppercase tracking-[0.15em]">Pelanggan</label>
           <select
-            className="input-field"
+            className="mt-2 w-full rounded-lg border border-[#dbe4f0] bg-white px-4 py-3 text-sm text-slate-900 outline-none focus:border-[#2563eb] focus:ring-4 focus:ring-blue-100/60 transition"
             value={customerId}
             onChange={e => setCustomerId(e.target.value)}
             required
@@ -289,14 +302,14 @@ export default function TransactionForm({ customers, products, defaultCustomerId
           </select>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div className="grid gap-4 sm:grid-cols-2">
           <div>
-            <label className="label">Ongkir</label>
-            <div className="relative">
-              <span className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-sm">Rp</span>
+            <label className="text-[11px] font-bold text-slate-600 uppercase tracking-[0.15em]">Ongkir</label>
+            <div className="relative mt-2">
+              <span className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 text-sm">Rp</span>
               <input
                 type="text"
-                className="input-field pl-9"
+                className="w-full rounded-lg border border-[#dbe4f0] bg-white px-4 py-3 pl-11 text-sm text-slate-900 outline-none focus:border-[#2563eb] focus:ring-4 focus:ring-blue-100/60 transition"
                 placeholder="0"
                 value={ongkirInput}
                 onChange={e => handleOngkirChange(e.target.value)}
@@ -304,9 +317,9 @@ export default function TransactionForm({ customers, products, defaultCustomerId
             </div>
           </div>
           <div>
-            <label className="label">Status</label>
+            <label className="text-[11px] font-bold text-slate-600 uppercase tracking-[0.15em]">Status</label>
             <select
-              className="input-field"
+              className="mt-2 w-full rounded-lg border border-[#dbe4f0] bg-white px-4 py-3 text-sm text-slate-900 outline-none focus:border-[#2563eb] focus:ring-4 focus:ring-blue-100/60 transition"
               value={status}
               onChange={e => setStatus(e.target.value as 'Piutang' | 'Lunas')}
             >
@@ -317,10 +330,10 @@ export default function TransactionForm({ customers, products, defaultCustomerId
         </div>
 
         <div>
-          <label className="label">Deskripsi / Catatan</label>
+          <label className="text-[11px] font-bold text-slate-600 uppercase tracking-[0.15em]">Deskripsi / Catatan</label>
           <textarea
-            className="input-field resize-none"
-            rows={2}
+            className="mt-2 w-full rounded-lg border border-[#dbe4f0] bg-white px-4 py-3 text-sm text-slate-900 outline-none focus:border-[#2563eb] focus:ring-4 focus:ring-blue-100/60 transition resize-none"
+            rows={3}
             placeholder="Catatan tambahan (opsional)"
             value={deskripsi}
             onChange={e => setDeskripsi(e.target.value)}
@@ -328,120 +341,126 @@ export default function TransactionForm({ customers, products, defaultCustomerId
         </div>
       </div>
 
-      {/* Line items */}
-      <div className="card p-6 space-y-4">
-        <div className="flex items-center justify-between">
-          <h2 className="font-semibold text-slate-800">Produk</h2>
-          <button type="button" onClick={addLine} className="btn-secondary flex items-center gap-2 py-2">
-            <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
-              <path strokeLinecap="round" strokeLinejoin="round" d="M12 4v16m8-8H4" />
-            </svg>
+      <div className="bg-white rounded-lg border border-[#dbe4f0] shadow-xs p-6 sm:p-7 space-y-5">
+        <div className="flex items-center justify-between gap-4">
+          <div>
+            <h2 className="text-sm font-extrabold text-[#172033] tracking-tight">Daftar Produk</h2>
+            <p className="text-[11px] text-slate-400 mt-1">Tambahkan barang yang akan masuk ke bon dan cek margin langsung.</p>
+          </div>
+          <button
+            type="button"
+            onClick={addLine}
+            className="inline-flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-4 py-2 text-xs font-bold text-slate-700 hover:bg-slate-50 transition"
+          >
+            <Plus className="w-4 h-4" />
             Tambah Produk
           </button>
         </div>
 
         {!customerId && (
-          <p className="text-sm text-amber-600 bg-amber-50 border border-amber-100 rounded-lg px-4 py-3">
-            Pilih pelanggan terlebih dahulu agar diskon otomatis diterapkan.
-          </p>
-        )}
-
-        {lines.length === 0 && (
-          <div className="text-center py-8 border-2 border-dashed border-slate-200 rounded-xl text-slate-400">
-            <p className="text-sm">Belum ada produk. Klik "Tambah Produk" di atas.</p>
+          <div className="rounded-lg bg-amber-50 border border-amber-100 px-4 py-3 text-sm text-amber-700">
+            Pilih pelanggan dulu agar diskon otomatis dapat dihitung dari profil pelanggan.
           </div>
         )}
 
-        {lines.map((line, idx) => {
-          const computed = computedLines.find(cl => cl.id === line.id);
-          const product = computed?.product;
-          return (
-            <div key={line.id} className="border border-slate-100 rounded-xl p-4 space-y-3">
-              <div className="flex items-center justify-between">
-                <span className="text-xs font-semibold text-slate-400 uppercase">Item {idx + 1}</span>
-                <button
-                  type="button"
-                  onClick={() => removeLine(line.id)}
-                  className="text-slate-400 hover:text-red-500 transition-colors"
-                >
-                  <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                    <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
-                  </svg>
-                </button>
-              </div>
+        {lines.length === 0 && (
+          <div className="rounded-lg border border-dashed border-slate-200 bg-slate-50 px-4 py-10 text-center text-slate-400">
+            <p className="text-sm">Belum ada produk. Klik tombol Tambah Produk untuk membuat baris baru.</p>
+          </div>
+        )}
 
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                <div className="sm:col-span-2">
-                  <label className="label text-xs">Produk</label>
-                  <select
-                    className="input-field"
-                    value={line.product_id}
-                    onChange={e => updateLine(line.id, 'product_id', e.target.value)}
-                    required
+        <div className="space-y-4">
+          {lines.map((line, idx) => {
+            const computed = computedLines.find(cl => cl.id === line.id);
+            const product = computed?.product;
+            return (
+              <div key={line.id} className="rounded-lg border border-slate-200 bg-slate-50 p-4">
+                <div className="flex items-center justify-between gap-4 mb-4">
+                  <div>
+                    <p className="text-xs font-semibold uppercase tracking-[0.2em] text-slate-500">Item {idx + 1}</p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => removeLine(line.id)}
+                    className="inline-flex items-center justify-center rounded-full border border-slate-200 bg-white p-2 text-slate-500 transition hover:border-red-200 hover:text-red-600"
                   >
-                    <option value="">-- Pilih Produk --</option>
-                    {availableProducts.map(p => (
-                      <option key={p.id} value={p.id}>[{p.tipe}] {p.nama} – {formatRupiah(p.harga_base)}</option>
-                    ))}
-                  </select>
+                    <Trash2 className="w-4 h-4" />
+                  </button>
                 </div>
-                <div>
-                  <label className="label text-xs">Jumlah (Qty)</label>
-                  <input
-                    type="number"
-                    min={1}
-                    className="input-field text-center"
-                    value={line.quantity}
-                    onChange={e => updateLine(line.id, 'quantity', Math.max(1, parseInt(e.target.value) || 1))}
-                    required
-                  />
-                </div>
-              </div>
 
-              {/* Computed preview */}
-              {product && computed && customerId && (
-                <div className="bg-slate-50 rounded-lg px-4 py-3 text-sm space-y-1.5">
-                  <div className="flex items-center gap-2">
-                    <span className={product.tipe === 'LM' ? 'badge-lm' : 'badge-br'}>{product.tipe}</span>
-                    {isBonus && <span className="badge-bonus">GRATIS</span>}
+                <div className="grid gap-4 sm:grid-cols-3">
+                  <div className="sm:col-span-2">
+                    <label className="text-[11px] font-bold text-slate-600 uppercase tracking-[0.15em]">Produk</label>
+                    <select
+                      className="mt-2 w-full rounded-lg border border-[#dbe4f0] bg-white px-4 py-3 text-sm text-slate-900 outline-none focus:border-[#2563eb] focus:ring-4 focus:ring-blue-100/60 transition"
+                      value={line.product_id}
+                      onChange={e => updateLine(line.id, 'product_id', e.target.value)}
+                      required
+                    >
+                      <option value="">-- Pilih Produk --</option>
+                      {availableProducts.map(p => (
+                        <option key={p.id} value={p.id}>[{p.tipe}] {p.nama} – {formatRupiah(p.harga_base)}</option>
+                      ))}
+                    </select>
                   </div>
-                  <div className="flex justify-between text-slate-500">
-                    <span>Harga Base</span>
-                    <span>{formatRupiah(product.harga_base)}</span>
+
+                  <div>
+                    <label className="text-[11px] font-bold text-slate-600 uppercase tracking-[0.15em]">Jumlah</label>
+                    <input
+                      type="number"
+                      min={1}
+                      className="mt-2 w-full rounded-lg border border-[#dbe4f0] bg-white px-4 py-3 text-sm text-slate-900 text-center outline-none focus:border-[#2563eb] focus:ring-4 focus:ring-blue-100/60 transition"
+                      value={line.quantity}
+                      onChange={e => updateLine(line.id, 'quantity', Math.max(1, parseInt(e.target.value) || 1))}
+                      required
+                    />
                   </div>
-                  {computed.discountSteps.length > 0 && !isBonus && (
-                    <div className="flex justify-between text-slate-500">
-                      <span>Diskon [{computed.discountSteps.map(d => `${d}%`).join(', ')}]</span>
-                      <span className="text-emerald-600">–</span>
+                </div>
+
+                {product && computed && customerId && (
+                  <div className="mt-4 rounded-lg border border-slate-200 bg-white p-4 text-sm text-slate-700">
+                    <div className="flex items-center gap-2 mb-3">
+                      <span className={product.tipe === 'LM' ? 'badge-lm' : 'badge-br'}>{product.tipe}</span>
+                      {isBonus && <span className="badge-bonus">GRATIS</span>}
                     </div>
-                  )}
-                  <div className="flex justify-between font-semibold text-slate-700">
-                    <span>Harga Setelah Diskon</span>
-                    <span>{isBonus ? 'Rp 0 (Gratis)' : formatRupiah(computed.discountedPrice)}</span>
+                    <div className="grid gap-2 text-sm">
+                      <div className="flex justify-between text-slate-500">
+                        <span>Harga Base</span>
+                        <span>{formatRupiah(product.harga_base)}</span>
+                      </div>
+                      {!isBonus && computed.discountSteps.length > 0 && (
+                        <div className="flex justify-between text-slate-500">
+                          <span>Diskon</span>
+                          <span>{computed.discountSteps.map(d => `${d}%`).join(' → ')}</span>
+                        </div>
+                      )}
+                      <div className="flex justify-between font-semibold text-slate-800">
+                        <span>Harga Setelah Diskon</span>
+                        <span>{isBonus ? 'Rp 0' : formatRupiah(computed.discountedPrice)}</span>
+                      </div>
+                      <div className="flex justify-between border-t border-slate-200 pt-2 font-bold text-sky-700">
+                        <span>Omzet ({line.quantity}×)</span>
+                        <span>{isBonus ? 'Rp 0' : formatRupiah(computed.lineOmzet)}</span>
+                      </div>
+                    </div>
                   </div>
-                  <div className="flex justify-between font-bold text-sky-700 border-t border-slate-200 pt-1.5">
-                    <span>Omzet ({line.quantity}×)</span>
-                    <span>{isBonus ? 'Rp 0' : formatRupiah(computed.lineOmzet)}</span>
-                  </div>
-                </div>
-              )}
-            </div>
-          );
-        })}
+                )}
+              </div>
+            );
+          })}
+        </div>
 
-        {/* Transaction totals */}
         {lines.length > 0 && customerId && (
-          <div className="bg-sky-50 border border-sky-100 rounded-xl p-4 space-y-2">
-            <p className="text-xs font-semibold text-sky-700 uppercase tracking-wide">Ringkasan Bon</p>
-            <div className="flex justify-between text-sm text-slate-600">
+          <div className="rounded-lg border border-sky-100 bg-sky-50 p-4 text-sm text-slate-700">
+            <div className="flex justify-between text-slate-600">
               <span>Total Omzet (excl. ongkir)</span>
               <span className="font-semibold">{formatRupiah(totals.omzetTotal)}</span>
             </div>
-            <div className="flex justify-between text-sm text-slate-600">
+            <div className="flex justify-between text-slate-600">
               <span>Ongkir</span>
               <span className="font-semibold">{formatRupiah(ongkir)}</span>
             </div>
-            <div className="flex justify-between text-base font-bold text-sky-800 border-t border-sky-200 pt-2">
+            <div className="flex justify-between text-base font-bold text-sky-800 border-t border-sky-200 pt-3 mt-3">
               <span>Total Tagihan</span>
               <span>{isBonus ? 'Rp 0 (Bon Bonus)' : formatRupiah(totals.amountOwed)}</span>
             </div>
@@ -450,14 +469,25 @@ export default function TransactionForm({ customers, products, defaultCustomerId
       </div>
 
       {error && (
-        <div className="rounded-lg bg-red-50 border border-red-200 px-4 py-3 text-sm text-red-700">{error}</div>
+        <div className="rounded-lg bg-red-50 border border-red-200 px-4 py-3 text-sm font-semibold text-red-700 flex items-center gap-2">
+          <AlertTriangle className="w-4 h-4 text-red-600" />
+          {error}
+        </div>
       )}
 
-      <div className="flex gap-3">
-        <button type="submit" className="btn-primary" disabled={loading}>
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+        <button
+          type="submit"
+          disabled={loading}
+          className="inline-flex items-center justify-center gap-2 rounded-lg bg-[#2563eb] px-5 py-3 text-sm font-bold text-white transition hover:bg-[#1d4ed8] disabled:opacity-50"
+        >
           {loading ? 'Menyimpan...' : existingTransaction ? 'Simpan Perubahan' : 'Buat Bon'}
         </button>
-        <button type="button" className="btn-secondary" onClick={() => router.back()}>
+        <button
+          type="button"
+          onClick={() => router.back()}
+          className="inline-flex items-center justify-center rounded-lg border border-[#dbe4f0] bg-white px-5 py-3 text-sm font-bold text-slate-600 transition hover:bg-slate-50"
+        >
           Batal
         </button>
       </div>

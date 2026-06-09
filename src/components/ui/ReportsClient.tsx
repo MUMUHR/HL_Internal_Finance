@@ -1,8 +1,9 @@
 'use client';
 
 import { useState, useMemo } from 'react';
+import { useRouter } from 'next/navigation'; // 👈 Tambahkan router untuk navigasi preview
+import { Eye } from 'lucide-react'; // 👈 Tambahkan ikon pratinjau standar
 import { formatRupiah, getMonthName } from '@/utils/finance';
-import { downloadReportPDF } from '@/utils/pdf';
 
 interface Props {
   transactions: any[];
@@ -13,13 +14,14 @@ type ReportType = 'overall' | 'customer' | 'type';
 type ProductType = 'LM' | 'BR';
 
 export default function ReportsClient({ transactions, customers }: Props) {
+  const router = useRouter();
   const [reportType, setReportType] = useState<ReportType>('overall');
   const [selectedCustomerId, setSelectedCustomerId] = useState('');
   const [selectedProductType, setSelectedProductType] = useState<ProductType>('LM');
   const [filterYear, setFilterYear] = useState<number | ''>('');
   const [filterMonth, setFilterMonth] = useState<number | ''>('');
 
-  // Available years
+  // Ambil tahun yang tersedia dari daftar transaksi
   const years = useMemo(() => {
     const set = new Set<number>();
     for (const tx of transactions) {
@@ -28,7 +30,7 @@ export default function ReportsClient({ transactions, customers }: Props) {
     return Array.from(set).sort((a, b) => b - a);
   }, [transactions]);
 
-  // Filter transactions
+  // Filter transaksi berdasarkan kriteria aktif
   const filtered = useMemo(() => {
     return transactions.filter(tx => {
       if (tx.is_deleted) return false;
@@ -45,7 +47,7 @@ export default function ReportsClient({ transactions, customers }: Props) {
   const piutang = normal.filter(t => t.status === 'Piutang');
   const bonusTxs = filtered.filter(t => t.is_bonus);
 
-  // For product type filter
+  // Filter khusus untuk laporan per tipe produk
   const filteredByType = useMemo(() => {
     if (reportType !== 'type') return lunas;
     return lunas.filter(tx => {
@@ -54,20 +56,21 @@ export default function ReportsClient({ transactions, customers }: Props) {
     });
   }, [lunas, reportType, selectedProductType]);
 
+  // Kompilasi Ringkasan Finansial berdasarkan aturan Cash Basis HL
   const summary = useMemo(() => {
     const src = reportType === 'type' ? filteredByType : lunas;
     const omzetTotal = reportType === 'type'
       ? src.reduce((s: number, tx: any) => {
-          const lines = (tx.lines || []).filter((l: any) => l.product_tipe === selectedProductType);
-          return s + lines.reduce((a: number, l: any) => a + l.line_omzet, 0);
-        }, 0)
+        const lines = (tx.lines || []).filter((l: any) => l.product_tipe === selectedProductType);
+        return s + lines.reduce((a: number, l: any) => a + l.line_omzet, 0);
+      }, 0)
       : src.reduce((s: number, t: any) => s + t.omzet_total, 0);
 
     const labaTotal = reportType === 'type'
       ? src.reduce((s: number, tx: any) => {
-          const lines = (tx.lines || []).filter((l: any) => l.product_tipe === selectedProductType);
-          return s + lines.reduce((a: number, l: any) => a + l.line_laba, 0);
-        }, 0)
+        const lines = (tx.lines || []).filter((l: any) => l.product_tipe === selectedProductType);
+        return s + lines.reduce((a: number, l: any) => a + l.line_laba, 0);
+      }, 0)
       : src.reduce((s: number, t: any) => s + t.laba_total, 0);
 
     return {
@@ -80,7 +83,7 @@ export default function ReportsClient({ transactions, customers }: Props) {
     };
   }, [lunas, piutang, reportType, filteredByType, selectedProductType]);
 
-  // Group by month for table
+  // Pengelompokan Data Bulanan untuk Tabel
   const monthlyData = useMemo(() => {
     const map = new Map<string, { label: string; omzet: number; laba: number; piutang: number; paid: number; omzetLm: number; omzetBr: number }>();
     for (const tx of normal) {
@@ -102,34 +105,82 @@ export default function ReportsClient({ transactions, customers }: Props) {
     return Array.from(map.entries()).sort((a, b) => b[0].localeCompare(a[0])).map(([, v]) => v);
   }, [normal]);
 
-  function handleDownloadPDF() {
+  // ── Fungsi Transit & Pengemasan Data Menuju Universal Print Preview ──
+  const handleTransitKePreview = () => {
     const title = reportType === 'overall'
-      ? 'Laporan Keseluruhan'
+      ? 'Laporan Ringkasan Keseluruhan Finansial'
       : reportType === 'customer'
-        ? `Laporan Pelanggan: ${customers.find(c => c.id === selectedCustomerId)?.nama ?? ''}`
-        : `Laporan Tipe ${selectedProductType}`;
-    downloadReportPDF(title, summary, monthlyData, filterYear || undefined, filterMonth || undefined);
-  }
+        ? `Laporan Finansial Pelanggan: ${customers.find(c => c.id === selectedCustomerId)?.nama ?? 'Semua Pelanggan'}`
+        : `Laporan Finansial Tipe Produk: ${selectedProductType}`;
 
-  const MONTHS = [1,2,3,4,5,6,7,8,9,10,11,12];
+    const subParts: string[] = [];
+    if (filterMonth) subParts.push(`Bulan: ${getMonthName(filterMonth)}`);
+    if (filterYear) subParts.push(`Tahun: ${filterYear}`);
+    const subtitle = subParts.length > 0 ? subParts.join(' · ') : 'Periode Semua Waktu';
+
+    const formatHariIni = new Date().toLocaleDateString('id-ID', {
+      weekday: 'long',
+      day: 'numeric',
+      month: 'long',
+      year: 'numeric'
+    });
+
+    const transitPayload = {
+      reportType: 'report' as const, // Menandakan jenis rekap multi-row tabular
+      title,
+      subtitle,
+      todayStr: formatHariIni,
+      summary: {
+        omzetLunas: summary.omzetLunas,
+        labaLunas: summary.labaLunas,
+        piutangOutstanding: summary.piutangOutstanding,
+        totalPaid: summary.totalPaid,
+        omzetLm: summary.omzetLm,
+        omzetBr: summary.omzetBr,
+      },
+      // Pemetaan data baris bulanan ke tabel preview universal
+      details: monthlyData.map(row => ({
+        label: row.label,
+        omzet: row.omzet,
+        laba: row.laba,
+        piutang: row.piutang,
+        paid: row.paid,
+        omzetLm: row.omzetLm,
+        omzetBr: row.omzetBr
+      }))
+    };
+
+    // Eksekusi serialisasi data ke sessionStorage dan alihkan ke halaman A4
+    sessionStorage.setItem('hl_finance_transit_report', JSON.stringify(transitPayload));
+    router.push('/preview');
+  };
+
+  const MONTHS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
 
   return (
-    <div className="space-y-6">
-      <div className="flex items-center justify-between">
+    <div className="space-y-6 pb-10 max-w-7xl mx-auto">
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold text-slate-900">Laporan</h1>
-          <p className="text-slate-500 text-sm mt-1">Rekap omzet, laba, dan piutang</p>
+          <h1 className="text-2xl md:text-3xl font-bold text-[#172033] tracking-tight">Laporan</h1>
+          <p className="text-sm text-slate-500 mt-1 font-medium">Rekap omzet, laba, dan piutang</p>
         </div>
-        <button onClick={handleDownloadPDF} className="btn-secondary flex items-center gap-2">
-          <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-            <path strokeLinecap="round" strokeLinejoin="round" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
-          </svg>
-          Download PDF
-        </button>
+
+        <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 text-xs font-semibold text-slate-500 bg-white px-3 py-2 rounded-lg border border-[#dbe4f0] shadow-sm">
+            <span>{new Date().toLocaleDateString('id-ID')}</span>
+          </div>
+          <button
+            onClick={handleTransitKePreview}
+            className="flex items-center gap-2 text-xs md:text-sm font-bold text-white bg-[#2563eb] hover:bg-[#1d4ed8] px-4 py-2 rounded-lg shadow-sm transition-colors"
+          >
+            <Eye className="w-4 h-4" />
+            Ekspor Pdf
+          </button>
+        </div>
       </div>
 
       {/* Report type selector */}
-      <div className="card p-5 space-y-4">
+      <div className="bg-white rounded-lg p-5 border border-[#dbe4f0] shadow-sm space-y-4">
         <div>
           <p className="label mb-2">Jenis Laporan</p>
           <div className="flex gap-2 flex-wrap">
@@ -137,9 +188,8 @@ export default function ReportsClient({ transactions, customers }: Props) {
               <button
                 key={val}
                 onClick={() => setReportType(val)}
-                className={`px-4 py-2 rounded-xl text-sm font-semibold transition-all ${
-                  reportType === val ? 'bg-sky-600 text-white shadow' : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-50'
-                }`}
+                className={`px-4 py-2 rounded-lg text-sm font-semibold transition-all ${reportType === val ? 'bg-sky-600 text-white shadow' : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-50'
+                  }`}
               >
                 {label}
               </button>
@@ -167,11 +217,10 @@ export default function ReportsClient({ transactions, customers }: Props) {
                 <button
                   key={t}
                   onClick={() => setSelectedProductType(t)}
-                  className={`px-6 py-2 rounded-xl font-bold text-sm border-2 transition-all ${
-                    selectedProductType === t
+                  className={`px-6 py-2 rounded-lg font-bold text-sm border-2 transition-all ${selectedProductType === t
                       ? t === 'LM' ? 'border-blue-500 bg-blue-50 text-blue-700' : 'border-orange-500 bg-orange-50 text-orange-700'
                       : 'border-slate-200 bg-white text-slate-500'
-                  }`}
+                    }`}
                 >
                   {t}
                 </button>
@@ -206,7 +255,7 @@ export default function ReportsClient({ transactions, customers }: Props) {
           { label: 'Piutang Outstanding', value: summary.piutangOutstanding, color: 'text-amber-600', bg: 'bg-amber-50', border: 'border-amber-100' },
           { label: 'Total Dibayar', value: summary.totalPaid, color: 'text-emerald-600', bg: 'bg-emerald-50', border: 'border-emerald-100' },
         ].map(s => (
-          <div key={s.label} className={`card p-5 border ${s.border}`}>
+          <div key={s.label} className={`bg-white rounded-lg p-5 shadow-sm border ${s.border}`}>
             <p className="text-xs font-semibold text-slate-500 uppercase tracking-wide">{s.label}</p>
             <p className={`text-lg font-bold mt-2 ${s.color}`}>{formatRupiah(s.value)}</p>
           </div>
@@ -230,9 +279,9 @@ export default function ReportsClient({ transactions, customers }: Props) {
         </div>
       )}
 
-      {/* Monthly breakdown */}
-      <div className="card overflow-hidden">
-        <div className="px-6 py-4 border-b border-slate-100">
+      {/* Monthly breakdown Table */}
+      <div className="bg-white rounded-lg border border-[#dbe4f0] overflow-hidden">
+        <div className="p-5 border-b border-slate-100">
           <h2 className="font-semibold text-slate-800">Rincian per Bulan</h2>
         </div>
         {monthlyData.length > 0 ? (
@@ -269,8 +318,8 @@ export default function ReportsClient({ transactions, customers }: Props) {
 
       {/* Bonus log */}
       {bonusTxs.length > 0 && (
-        <div className="card overflow-hidden">
-          <div className="px-6 py-4 border-b border-slate-100 flex items-center gap-3">
+        <div className="bg-white rounded-lg border border-[#dbe4f0] overflow-hidden">
+          <div className="p-5 border-b border-slate-100 flex items-center gap-3">
             <h2 className="font-semibold text-slate-800">Log Bonus</h2>
             <span className="badge-bonus">{bonusTxs.length} bon bonus</span>
           </div>

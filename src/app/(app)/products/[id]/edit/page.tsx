@@ -20,18 +20,15 @@ export default async function EditProductPage({
   if (!product) notFound();
 
   return (
-    <div className="max-w-screen-lg space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold text-slate-900">
-          Edit Produk
-        </h1>
+    <div className="min-h-[calc(100vh-5rem)] flex items-start justify-center px-4 py-10">
+      <div className="w-full max-w-2xl space-y-6">
+        <div>
+          <h1 className="text-2xl font-bold text-slate-900">Edit Produk</h1>
+          <p className="text-slate-500 text-sm mt-1">{product.nama}</p>
+        </div>
 
-        <p className="text-slate-500 text-sm mt-1">
-          {product.nama}
-        </p>
+        <ProductForm product={product} />
       </div>
-
-      <ProductForm product={product} />
     </div>
   );
 }

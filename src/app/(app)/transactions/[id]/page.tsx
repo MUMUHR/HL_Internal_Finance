@@ -26,8 +26,12 @@ export default async function TransactionDetailPage({
   }
 
   return (
-    <TransactionDetailClient
-      transaction={tx}
-    />
+    <div className="min-h-[calc(100vh-5rem)] flex items-start justify-center px-4 py-10">
+      <div className="w-full max-w-3xl">
+        <TransactionDetailClient
+          transaction={tx}
+        />
+      </div>
+    </div>
   );
 }

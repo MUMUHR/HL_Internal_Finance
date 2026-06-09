@@ -1,10 +1,10 @@
 import { createClient } from '@/lib/supabase/server';
 import { formatRupiah } from '@/utils/finance';
 import Link from 'next/link';
+import { Package, Plus, Layers } from 'lucide-react';
 import ProductActions from '@/components/ui/ProductActions';
 
 export default async function ProductsPage() {
-  
   const supabase = await createClient();
   const { data: products } = await supabase
     .from('products')
@@ -12,52 +12,127 @@ export default async function ProductsPage() {
     .eq('is_deleted', false)
     .order('nama');
 
+  const totalProducts = products?.length ?? 0;
+
   return (
-    <div className="space-y-6">
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-2xl font-bold text-slate-900">Produk</h1>
-          <p className="text-slate-500 text-sm mt-1">{products?.length ?? 0} produk aktif</p>
+    <div className="space-y-6 animate-in fade-in duration-200 max-w-7xl mx-auto px-4 sm:px-0">
+      
+      {/* ── HEADER SECTION (RESPONSIVE) ── */}
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-b border-slate-200 pb-5">
+        <div className="flex items-start sm:items-center gap-3">
+          <div className="p-2 bg-slate-100 text-slate-700 rounded-lg shrink-0 mt-1 sm:mt-0">
+            <Package className="w-5 h-5 stroke-[2]" />
+          </div>
+          <div>
+            <h1 className="text-xl font-bold text-slate-900 tracking-tight">Daftar Produk</h1>
+            <p className="text-slate-500 text-xs mt-0.5 max-w-xl leading-relaxed">
+              Mengelola produk sesuai skema database: nama, tipe, harga modal, dan harga jual.
+            </p>
+          </div>
         </div>
-        <Link href="/products/new" className="btn-primary flex items-center gap-2">
-          <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
-            <path strokeLinecap="round" strokeLinejoin="round" d="M12 4v16m8-8H4" />
-          </svg>
-          Tambah Produk
+
+        <Link
+          href="/products/new"
+          className="inline-flex items-center justify-center gap-2 px-4 py-2.5 sm:py-2 bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold rounded-lg transition-colors shrink-0 w-full sm:w-auto text-center shadow-sm"
+        >
+          <Plus className="w-4 h-4 stroke-[2.5]" />
+          Tambah Produk Baru
         </Link>
       </div>
 
-      <div className="card overflow-hidden">
+      {/* ── MINI STATS BANNER ── */}
+      <div className="bg-slate-50 border border-slate-200 rounded-lg px-4 py-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        <div className="flex items-center gap-2 text-xs font-medium text-slate-600">
+          <span className="h-2 w-2 rounded-full bg-emerald-500 shrink-0" />
+          <span>Total Produk Aktif: <strong className="text-slate-900 font-semibold">{totalProducts} item</strong></span>
+        </div>
+        <span className="text-[11px] font-medium text-slate-500 bg-white px-2.5 py-0.5 rounded border border-slate-200 self-start sm:self-auto">
+          Harga ditampilkan dalam IDR, tanpa pajak
+        </span>
+      </div>
+
+      {/* ── FLAT DESIGN TABLE CARD ── */}
+      <div className="bg-white rounded-lg border border-slate-200 shadow-sm overflow-hidden">
         {products && products.length > 0 ? (
-          <table className="w-full table-auto">
-            <thead className="bg-slate-50 border-b border-slate-100">
-              <tr>
-                <th className="text-left px-6 py-3">Nama Produk</th>
-                <th className="text-left px-6 py-3">Tipe</th>
-                <th className="text-right px-6 py-3">Harga Jual</th>
-                <th className="text-right px-6 py-3">Aksi</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-50">
-              {products.map(p => (
-                <tr key={p.id} className="hover:bg-slate-50/50 transition-colors">
-                  <td className="px-6 py-4 font-medium text-slate-800">{p.nama}</td>
-                  <td className="px-6 py-4">
-                    <span className={p.tipe === 'LM' ? 'badge-lm' : 'badge-br'}>{p.tipe}</span>
-                  </td>
-                  <td className="px-6 py-4 text-right text-sm font-semibold text-slate-700">{formatRupiah(p.harga_base)}</td>
-                  <td className="px-6 py-4 text-right">
-                    <ProductActions productId={p.id} productName={p.nama} />
-                  </td>
+          /* Membungkus tabel dengan overflow horizontal */
+          <div className="overflow-x-auto w-full">
+            <table className="w-full min-w-[800px] text-left border-collapse table-auto">
+              <thead>
+                <tr className="bg-slate-50 border-b border-slate-200 text-[11px] font-semibold text-slate-500 uppercase tracking-wider whitespace-nowrap">
+                  <th className="px-5 py-3.5">Produk</th>
+                  <th className="px-5 py-3.5">Tipe</th>
+                  <th className="px-5 py-3.5 text-right">Harga Jual</th>
+                  <th className="px-5 py-3.5 text-right">Harga Modal</th>
+                  <th className="px-5 py-3.5 text-right">Margin</th>
+                  <th className="px-5 py-3.5 text-right">Aksi</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody className="divide-y divide-slate-100 text-xs text-slate-700">
+                {products.map((product) => {
+                  const hargaBase = product.harga_base ?? 0;
+                  const hargaModal = product.harga_modal ?? 0;
+                  const margin = hargaBase - hargaModal;
+
+                  return (
+                    <tr key={product.id} className="hover:bg-slate-50/70 transition-colors duration-100 whitespace-nowrap">
+                      <td className="px-5 py-4">
+                        <div className="max-w-[220px] sm:max-w-xs">
+                          <div className="font-semibold text-slate-900 text-sm truncate" title={product.nama}>
+                            {product.nama}
+                          </div>
+                          <div className="text-[11px] text-slate-500 mt-1">
+                            ID produk: {product.id?.slice(0, 8) ?? '-'}
+                          </div>
+                        </div>
+                      </td>
+                      <td className="px-5 py-4 align-middle">
+                        <span
+                          className={`inline-flex items-center rounded-full px-3 py-1 text-[11px] font-semibold ${
+                            product.tipe === 'LM'
+                              ? 'bg-sky-50 text-sky-700'
+                              : 'bg-emerald-50 text-emerald-700'
+                          }`}
+                        >
+                          {product.tipe}
+                        </span>
+                      </td>
+                      <td className="px-5 py-4 text-right font-semibold text-slate-800 align-middle">
+                        {formatRupiah(hargaBase)}
+                      </td>
+                      <td className="px-5 py-4 text-right text-slate-500 align-middle">
+                        {formatRupiah(hargaModal)}
+                      </td>
+                      <td className={`px-5 py-4 text-right font-semibold align-middle ${margin >= 0 ? 'text-emerald-700' : 'text-red-600'}`}>
+                        {formatRupiah(margin)}
+                      </td>
+                      <td className="px-5 py-4 text-right align-middle">
+                        <ProductActions productId={product.id} productName={product.nama} />
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
         ) : (
-          <div className="text-center py-16 text-slate-400">
-            <div className="text-4xl mb-3">📦</div>
-            <p className="font-medium">Belum ada produk</p>
-            <p className="text-sm mt-1">Klik "Tambah Produk" untuk mulai</p>
+          /* ── FLAT EMPTY STATE ── */
+          <div className="text-center py-16 px-4 max-w-md mx-auto">
+            <div className="w-12 h-12 bg-slate-50 text-slate-400 rounded-lg flex items-center justify-center mx-auto mb-4 border border-slate-200">
+              <Package className="w-5 h-5" />
+            </div>
+            <h3 className="font-semibold text-slate-800 text-sm">Belum ada produk terdaftar</h3>
+            <p className="text-xs text-slate-500 mt-2 leading-relaxed">
+              Produk akan muncul di sini setelah Anda menambahkan data dari katalog sesuai schema database.
+            </p>
+            <div className="mt-5">
+              <Link
+                href="/products/new"
+                className="inline-flex items-center gap-2 px-4 py-2 bg-white text-slate-700 border border-slate-200 rounded-lg text-xs font-semibold hover:bg-slate-50 transition-colors"
+              >
+                <Plus className="w-3.5 h-3.5 text-slate-500 stroke-[2.5]" />
+                Tambah Produk Sekarang
+              </Link>
+            </div>
           </div>
         )}
       </div>

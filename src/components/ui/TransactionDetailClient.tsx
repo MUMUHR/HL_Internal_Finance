@@ -3,10 +3,10 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
+import { Eye, QrCode  } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
 import { formatRupiah, formatDate } from '@/utils/finance';
 import PaymentModal from '@/components/modals/PaymentModal';
-import { downloadSingleTransactionPDF } from '@/utils/pdf';
 
 interface Props {
   transaction: any;
@@ -39,8 +39,52 @@ export default function TransactionDetailClient({ transaction: tx }: Props) {
     router.refresh();
   }
 
+  // ── Fungsi Transit Pengiriman Data Nota ke Halaman Preview Universal ──
+  const handleTransitKePreview = () => {
+    const formatHariIni = new Date().toLocaleDateString('id-ID', {
+      weekday: 'long',
+      day: 'numeric',
+      month: 'long',
+      year: 'numeric'
+    });
+
+    // Kalkulasi summary finansial berdasarkan Aturan Ketat Akuntansi Cash Basis HL
+    const isLunas = tx.status === 'Lunas';
+    const tagihanTotal = tx.omzet_total + tx.ongkir;
+
+    const transitPayload = {
+      reportType: 'transaction' as const,
+      title: `Nota Bon Penjualan #${tx.nomor_bon}`,
+      subtitle: tx.is_bonus ? 'Nota Hibah / Transaksi Bonus Pelanggan' : 'Faktur Penjualan Resmi HL Finance',
+      todayStr: formatHariIni,
+      summary: {
+        // Omzet & Laba hanya diakui jika sudah Lunas (Paid)
+        omzetLunas: isLunas ? tx.omzet_total : 0,
+        labaLunas: isLunas ? (tx.laba_total || 0) : 0,
+        // Jika belum lunas, masuk sepenuhnya ke Outstanding Piutang (Omzet + Ongkir)
+        piutangOutstanding: !isLunas ? tagihanTotal : 0,
+        // Total Kas Masuk adalah Omzet + Ongkir saat Lunas
+        totalPaid: isLunas ? tagihanTotal : 0,
+        omzetLm: isLunas ? (tx.omzet_lm || 0) : 0,
+        omzetBr: isLunas ? (tx.omzet_br || 0) : 0,
+      },
+      // Pemetaan item produk ke tabel rincian preview universal
+      details: tx.lines?.map((line: any) => ({
+        label: `${line.product_nama} (${line.quantity} pcs ${line.product_tipe})` + (line.is_bonus_item ? ' [Gratis]' : ''),
+        omzet: tx.is_bonus ? 0 : (line.line_omzet || 0),
+        omzetLm: line.product_tipe === 'LM' && !tx.is_bonus ? (line.line_omzet || 0) : 0,
+        omzetBr: line.product_tipe === 'BR' && !tx.is_bonus ? (line.line_omzet || 0) : 0,
+      })) || []
+    };
+
+    // Simpan payload transisi ke sessionStorage & dorong router ke halaman pratinjau cetak A4
+    sessionStorage.setItem('hl_finance_transit_report', JSON.stringify(transitPayload));
+    router.push('/preview');
+  };
+
   return (
-    <div className="max-w-3xl space-y-6">
+    <div className="min-h-[calc(100vh-5rem)] flex items-start justify-center px-4 py-10">
+      <div className="w-full max-w-3xl space-y-6">
       {/* Breadcrumb */}
       <div className="flex items-center gap-2 text-sm">
         <Link href="/transactions" className="text-slate-400 hover:text-slate-600">Transaksi</Link>
@@ -52,7 +96,14 @@ export default function TransactionDetailClient({ transaction: tx }: Props) {
       <div className="flex items-start justify-between gap-4">
         <div>
           <div className="flex items-center gap-3 flex-wrap">
-            <h1 className="text-2xl font-bold text-slate-900 font-mono">{tx.nomor_bon}</h1>
+            <div className="rounded-lg bg-slate-50 p-3 text-slate-600 border border-[#dbe4f0]/80 shadow-2xs">
+              <QrCode className="w-4 h-4 stroke-[2.2]" />
+            </div>
+            <div>
+              <h1 className="text-2xl font-bold text-slate-900 font-mono">{tx.nomor_bon}</h1>
+            </div>
+          </div>
+          <div className="mt-2 flex items-center gap-2 flex-wrap">
             {tx.is_bonus && <span className="badge-bonus">Bon Bonus</span>}
             {tx.status === 'Lunas'
               ? <span className="badge-lunas">Lunas</span>
@@ -66,20 +117,21 @@ export default function TransactionDetailClient({ transaction: tx }: Props) {
           )}
         </div>
         <div className="flex gap-2 flex-shrink-0 flex-wrap justify-end">
-          <button onClick={() => downloadSingleTransactionPDF(tx)} className="btn-secondary text-xs flex items-center gap-2">
-            <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-              <path strokeLinecap="round" strokeLinejoin="round" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
-            </svg>
-            PDF
+          {/* Tombol Cetak Baru yang terintegrasi dengan Shared Preview Layout Page */}
+          <button
+            onClick={handleTransitKePreview}
+            className="inline-flex items-center gap-2 rounded-lg bg-[#2563eb] px-4 py-2 text-sm font-bold text-white hover:bg-[#1d4ed8] transition"
+          >
+            <Eye className="w-4 h-4" />
+            Ekspor Pdf
           </button>
-          <Link href={`/transactions/${tx.id}/edit`} className="btn-secondary text-xs">Edit</Link>
+
+          <Link href={`/transactions/${tx.id}/edit`} className="inline-flex items-center gap-2 rounded-lg border border-[#dbe4f0] bg-white px-4 py-2 text-sm font-bold text-slate-600 hover:bg-slate-50 transition">Edit</Link>
           {tx.status === 'Piutang' && !tx.is_bonus && (
-            <button onClick={() => setShowPayment(true)} className="btn-success text-xs">
-              ✅ Tandai Lunas
-            </button>
+            <button onClick={() => setShowPayment(true)} className="inline-flex items-center gap-2 rounded-lg bg-emerald-600 px-4 py-2 text-sm font-bold text-white">Tandai Lunas</button>
           )}
           {!confirmDelete ? (
-            <button onClick={() => setConfirmDelete(true)} className="btn-danger text-xs">Hapus</button>
+            <button onClick={() => setConfirmDelete(true)} className="inline-flex items-center gap-2 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm font-bold text-red-600">Hapus</button>
           ) : (
             <div className="flex items-center gap-2 bg-red-50 border border-red-200 rounded-lg px-3 py-1.5">
               <span className="text-xs text-red-700 font-medium">Yakin hapus?</span>
@@ -93,7 +145,7 @@ export default function TransactionDetailClient({ transaction: tx }: Props) {
       </div>
 
       {/* Detail card */}
-      <div className="card p-6 space-y-4">
+      <div className="bg-white rounded-lg border border-[#dbe4f0] shadow-xs p-6 space-y-4">
         {tx.deskripsi && (
           <div className="bg-slate-50 rounded-lg px-4 py-3 text-sm text-slate-600 italic">
             "{tx.deskripsi}"
@@ -147,15 +199,16 @@ export default function TransactionDetailClient({ transaction: tx }: Props) {
 
         {/* Omzet breakdown */}
         <div className="grid grid-cols-2 gap-3 pt-2">
-          <div className="bg-blue-50 rounded-lg px-4 py-3">
+          <div className="bg-sky-50 rounded-lg px-4 py-3">
             <p className="text-xs text-blue-600 font-semibold">Omzet LM</p>
             <p className="text-sm font-bold text-blue-800 mt-1">{formatRupiah(tx.omzet_lm)}</p>
           </div>
-          <div className="bg-orange-50 rounded-lg px-4 py-3">
+          <div className="bg-amber-50 rounded-lg px-4 py-3">
             <p className="text-xs text-orange-600 font-semibold">Omzet BR</p>
             <p className="text-sm font-bold text-orange-800 mt-1">{formatRupiah(tx.omzet_br)}</p>
           </div>
         </div>
+      </div>
       </div>
 
       {showPayment && (

@@ -222,23 +222,34 @@ export async function downloadSingleTransactionPDF(tx: any) {
   doc.save(`bon_${tx.nomor_bon.replace(/\s+/g, '_')}.pdf`);
 }
 
-// ─── Report PDF ──────────────────────────────────────────────────────────────
 export async function downloadReportPDF(
   title: string,
   summary: {
-    omzetLunas: number; labaLunas: number;
-    piutangOutstanding: number; totalPaid: number;
-    omzetLm: number; omzetBr: number;
+    omzetLunas: number;
+    labaLunas: number;
+    piutangOutstanding: number;
+    totalPaid: number;
+    omzetLm: number;
+    omzetBr: number;
   },
   monthlyData: Array<{
-    label: string; omzet: number; laba: number;
-    piutang: number; paid: number; omzetLm: number; omzetBr: number;
+    label: string;
+    omzet: number;
+    laba: number;
+    piutang: number;
+    paid: number;
+    omzetLm: number;
+    omzetBr: number;
   }>,
   year?: number,
   month?: number
 ) {
   const jsPDF = await getJsPDF();
-  const doc = new (jsPDF as any)({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+  const doc = new (jsPDF as any)({
+    orientation: 'portrait',
+    unit: 'mm',
+    format: 'a4',
+  });
 
   const subtitle = [
     year ? `Tahun ${year}` : 'Semua Tahun',
@@ -247,16 +258,10 @@ export async function downloadReportPDF(
 
   addHeader(doc, title, subtitle);
 
-  const nextY = addSummaryBox(doc, 42, [
-    ['Total Omzet (Lunas)', formatRupiah(summary.omzetLunas)],
-    ['Total Laba HL (Lunas)', formatRupiah(summary.labaLunas)],
-    ['Omzet LM (Lunas)', formatRupiah(summary.omzetLm)],
-    ['Omzet BR (Lunas)', formatRupiah(summary.omzetBr)],
-    ['Total Piutang Outstanding', formatRupiah(summary.piutangOutstanding)],
-    ['Total Sudah Dibayar', formatRupiah(summary.totalPaid)],
-  ]);
-
-  const tableData = monthlyData.map(row => [
+  // ─────────────────────────────
+  // TABLE (FOCUS UTAMA - TANPA RICIAN)
+  // ─────────────────────────────
+  const tableData = monthlyData.map((row) => [
     row.label,
     formatRupiah(row.omzet),
     formatRupiah(row.omzetLm),
@@ -267,30 +272,102 @@ export async function downloadReportPDF(
   ]);
 
   (doc as any).autoTable({
-    startY: nextY + 4,
-    head: [['Bulan', 'Omzet (Lunas)', 'LM', 'BR', 'Laba HL', 'Piutang', 'Dibayar']],
+    startY: 42,
+
+    head: [[
+      'Bulan',
+      'Omzet',
+      'LM',
+      'BR',
+      'Laba',
+      'Piutang',
+      'Dibayar'
+    ]],
+
     body: tableData,
-    styles: { fontSize: 8, cellPadding: 3 },
-    headStyles: { fillColor: HL_COLOR, textColor: 255, fontStyle: 'bold' },
-    alternateRowStyles: { fillColor: [248, 250, 252] },
-    columnStyles: {
-      1: { halign: 'right', fontStyle: 'bold' },
-      2: { halign: 'right' },
-      3: { halign: 'right' },
-      4: { halign: 'right', fontStyle: 'bold' },
-      5: { halign: 'right' },
-      6: { halign: 'right' },
+
+    styles: {
+      fontSize: 8,
+      cellPadding: 3,
+      textColor: [30, 41, 59],
+      lineColor: [226, 232, 240],
+      lineWidth: 0.1,
     },
+
+    headStyles: {
+      fillColor: [15, 23, 42], // dark flat (lebih premium)
+      textColor: 255,
+      fontStyle: 'bold',
+    },
+
+    alternateRowStyles: {
+      fillColor: [248, 250, 252],
+    },
+
+    columnStyles: {
+      0: { fontStyle: 'bold' },
+      1: { halign: 'right' }, // Omzet
+      2: { halign: 'right' }, // LM
+      3: { halign: 'right' }, // BR
+      4: { halign: 'right' }, // Laba
+      5: { halign: 'right' }, // Piutang
+      6: { halign: 'right' }, // Dibayar
+    },
+
     margin: { left: 14, right: 14 },
   });
 
+  const finalY = (doc as any).lastAutoTable.finalY + 10;
+
+  // ─────────────────────────────
+  // SUMMARY (FLAT BOTTOM, NO BOX)
+  // ─────────────────────────────
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(11);
+  doc.setTextColor(15, 23, 42);
+  doc.text('SUMMARY REPORT', 14, finalY);
+
+  let y = finalY + 6;
+
+  const rows: [string, number][] = [
+    ['Total Omzet Lunas', summary.omzetLunas],
+    ['Total Laba HL', summary.labaLunas],
+    ['Omzet LM', summary.omzetLm],
+    ['Omzet BR', summary.omzetBr],
+    ['Piutang Outstanding', summary.piutangOutstanding],
+    ['Total Cash In', summary.totalPaid],
+  ];
+
+  rows.forEach(([label, value]) => {
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(9);
+    doc.setTextColor(100, 116, 139);
+    doc.text(label, 14, y);
+
+    doc.setFont('helvetica', 'bold');
+    doc.setTextColor(15, 23, 42);
+    doc.text(formatRupiah(value), 196, y, { align: 'right' });
+
+    // subtle separator line
+    doc.setDrawColor(241, 245, 249);
+    doc.line(14, y + 2, 196, y + 2);
+
+    y += 7;
+  });
+
+  // ─────────────────────────────
+  // FOOTER CLEAN
+  // ─────────────────────────────
   const pageCount = (doc as any).internal.getNumberOfPages();
+
   for (let i = 1; i <= pageCount; i++) {
     doc.setPage(i);
+
     doc.setFontSize(7);
     doc.setTextColor(148, 163, 184);
-    doc.text(`Halaman ${i} dari ${pageCount}`, 196, 290, { align: 'right' });
-    doc.text('HL Internal Finance — Dokumen Rahasia', 14, 290);
+
+    doc.text(`Page ${i}/${pageCount}`, 196, 290, { align: 'right' });
+    doc.text('HL Internal Finance · Confidential', 14, 290);
   }
 
   doc.save(`laporan_hl_${Date.now()}.pdf`);

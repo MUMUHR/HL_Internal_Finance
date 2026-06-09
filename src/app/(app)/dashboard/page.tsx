@@ -1,6 +1,5 @@
 import { createClient } from '@/lib/supabase/server';
-import { formatRupiah } from '@/utils/finance';
-import Link from 'next/link';
+import DashboardClient from '@/components/ui/DashboardClient';
 
 export default async function DashboardPage() {
   const supabase = await createClient();
@@ -9,129 +8,109 @@ export default async function DashboardPage() {
     { data: transactions },
     { count: customerCount },
     { count: productCount },
+    { data: recentTransactions }
   ] = await Promise.all([
     supabase
       .from('transactions')
-      .select('status, omzet_total, laba_total, ongkir, is_bonus, omzet_lm, omzet_br')
+      .select('status, omzet_total, laba_total, ongkir, is_bonus, omzet_lm, omzet_br, tanggal')
       .eq('is_deleted', false),
+
     supabase.from('customers').select('*', { count: 'exact', head: true }).eq('is_deleted', false),
+
     supabase.from('products').select('*', { count: 'exact', head: true }).eq('is_deleted', false),
+
+    supabase
+      .from('transactions')
+      .select(`
+        id,
+        nomor_bon,
+        tanggal,
+        status,
+        omzet_total,
+        ongkir,
+        is_bonus,
+        customers ( nama )
+      `)
+      .eq('is_deleted', false)
+      .order('tanggal', { ascending: false })
+      .limit(5)
   ]);
 
-  const txs = transactions || [];
+  const txs = transactions ?? [];
 
-  const totalPiutang = txs
-    .filter(t => t.status === 'Piutang' && !t.is_bonus)
-    .reduce((s, t) => s + t.omzet_total + t.ongkir, 0);
+  // 🔴 FIX: jangan percaya data mentah
+  const realTxs = txs.filter(t => !t.is_bonus);
 
-  const totalPaid = txs
-    .filter(t => t.status === 'Lunas' && !t.is_bonus)
-    .reduce((s, t) => s + t.omzet_total + t.ongkir, 0);
+  const safeNum = (v: any) => Number(v ?? 0);
 
-  const totalOmzetLunas = txs
-    .filter(t => t.status === 'Lunas' && !t.is_bonus)
-    .reduce((s, t) => s + t.omzet_total, 0);
+  const totalPiutang = realTxs
+    .filter(t => t.status === 'Piutang')
+    .reduce((s, t) => s + safeNum(t.omzet_total) + safeNum(t.ongkir), 0);
 
-  const totalLabaLunas = txs
-    .filter(t => t.status === 'Lunas' && !t.is_bonus)
-    .reduce((s, t) => s + t.laba_total, 0);
+  const totalPaid = realTxs
+    .filter(t => t.status === 'Lunas')
+    .reduce((s, t) => s + safeNum(t.omzet_total) + safeNum(t.ongkir), 0);
 
-  const stats = [
-    {
-      label: 'Total Piutang',
-      value: formatRupiah(totalPiutang),
-      sub: 'Belum dilunasi',
-      color: 'text-amber-600',
-      bg: 'bg-amber-50',
-      border: 'border-amber-100',
-      icon: '⏳',
-    },
-    {
-      label: 'Total Sudah Dibayar',
-      value: formatRupiah(totalPaid),
-      sub: 'Transaksi lunas',
-      color: 'text-emerald-600',
-      bg: 'bg-emerald-50',
-      border: 'border-emerald-100',
-      icon: '✅',
-    },
-    {
-      label: 'Omzet (Lunas)',
-      value: formatRupiah(totalOmzetLunas),
-      sub: 'Belum termasuk ongkir',
-      color: 'text-sky-600',
-      bg: 'bg-sky-50',
-      border: 'border-sky-100',
-      icon: '📈',
-    },
-    {
-      label: 'Laba HL (Lunas)',
-      value: formatRupiah(totalLabaLunas),
-      sub: 'Keuntungan bersih',
-      color: 'text-violet-600',
-      bg: 'bg-violet-50',
-      border: 'border-violet-100',
-      icon: '💰',
-    },
-  ];
+  const totalOmzet = realTxs
+    .filter(t => t.status === 'Lunas')
+    .reduce((s, t) => s + safeNum(t.omzet_total), 0);
 
-  const quickLinks = [
-    { href: '/transactions/new', label: 'Buat Bon Baru', icon: '➕', color: 'bg-sky-600 text-white' },
-    { href: '/customers', label: 'Kelola Pelanggan', icon: '👥', color: 'bg-white text-slate-700 border border-slate-200' },
-    { href: '/products', label: 'Kelola Produk', icon: '📦', color: 'bg-white text-slate-700 border border-slate-200' },
-    { href: '/reports', label: 'Lihat Laporan', icon: '📊', color: 'bg-white text-slate-700 border border-slate-200' },
-  ];
+  const totalLaba = realTxs
+    .filter(t => t.status === 'Lunas')
+    .reduce((s, t) => s + safeNum(t.laba_total), 0);
+
+  // ==============================
+  // 📊 FIXED MONTH GROUPING
+  // ==============================
+  const monthMap = new Map<string, {
+    key: string;
+    month: string;
+    omzet: number;
+    lm: number;
+    br: number;
+  }>();
+
+  for (const t of realTxs) {
+    if (t.status !== 'Lunas') continue;
+
+    const date = new Date(t.tanggal);
+    const key = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`;
+
+    if (!monthMap.has(key)) {
+      monthMap.set(key, {
+        key,
+        month: date.toLocaleDateString('id-ID', { month: 'short', year: '2-digit' }),
+        omzet: 0,
+        lm: 0,
+        br: 0,
+      });
+    }
+
+    const item = monthMap.get(key)!;
+
+    item.omzet += safeNum(t.omzet_total);
+    item.lm += safeNum(t.omzet_lm);
+    item.br += safeNum(t.omzet_br);
+  }
+
+  // 🔥 FIX: sort kronologis bener
+  const chartData = Array.from(monthMap.values())
+    .sort((a, b) => a.key.localeCompare(b.key))
+    .slice(-6);
+
+  // ==============================
+  // PIE CHART
+  // ==============================
+  const lunasCount = realTxs.filter(t => t.status === 'Lunas').length;
+  const piutangCount = realTxs.filter(t => t.status === 'Piutang').length;
 
   return (
-    <div className="space-y-6">
-      {/* Header */}
-      <div>
-        <h1 className="text-2xl font-bold text-slate-900">Dashboard</h1>
-        <p className="text-slate-500 text-sm mt-1">Ringkasan keuangan HL secara keseluruhan</p>
-      </div>
-
-      {/* Stats grid */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
-        {stats.map(stat => (
-          <div key={stat.label} className={`card p-5 border ${stat.border}`}>
-            <div className={`inline-flex items-center justify-center w-10 h-10 rounded-xl ${stat.bg} text-xl mb-3`}>
-              {stat.icon}
-            </div>
-            <p className="text-xs font-semibold text-slate-500 uppercase tracking-wide">{stat.label}</p>
-            <p className={`text-xl font-bold mt-1 ${stat.color}`}>{stat.value}</p>
-            <p className="text-xs text-slate-400 mt-0.5">{stat.sub}</p>
-          </div>
-        ))}
-      </div>
-
-      {/* Info row */}
-      <div className="grid grid-cols-2 gap-4">
-        <div className="card p-5">
-          <p className="text-3xl font-bold text-slate-900">{customerCount ?? 0}</p>
-          <p className="text-sm text-slate-500 mt-1">Pelanggan Aktif</p>
-        </div>
-        <div className="card p-5">
-          <p className="text-3xl font-bold text-slate-900">{productCount ?? 0}</p>
-          <p className="text-sm text-slate-500 mt-1">Produk Aktif</p>
-        </div>
-      </div>
-
-      {/* Quick actions */}
-      <div className="card p-5">
-        <h2 className="text-sm font-semibold text-slate-700 mb-4">Aksi Cepat</h2>
-        <div className="flex flex-wrap gap-3">
-          {quickLinks.map(link => (
-            <Link
-              key={link.href}
-              href={link.href}
-              className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold transition-all hover:scale-105 ${link.color}`}
-            >
-              <span>{link.icon}</span>
-              {link.label}
-            </Link>
-          ))}
-        </div>
-      </div>
-    </div>
+    <DashboardClient
+      kpi={{ totalPiutang, totalPaid, totalOmzet, totalLaba }}
+      chartData={chartData}
+      pieData={{ lunas: lunasCount, piutang: piutangCount }}
+      counts={{ customers: customerCount ?? 0, products: productCount ?? 0 }}
+      recentTransactions={recentTransactions ?? []}
+    />
   );
 }

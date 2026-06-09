@@ -8,7 +8,6 @@ export default async function CustomerDetailPage({
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
-
   const supabase = await createClient();
 
   const [{ data: customer }, { data: transactions }] = await Promise.all([
@@ -35,9 +34,11 @@ export default async function CustomerDetailPage({
   if (!customer) notFound();
 
   return (
-    <CustomerDetailClient
-      customer={customer}
-      transactions={transactions ?? []}
-    />
+    <div className="max-w-6xl mx-auto animate-in fade-in slide-in-from-bottom-4 duration-300">
+      <CustomerDetailClient
+        customer={customer}
+        transactions={transactions ?? []}
+      />
+    </div>
   );
 }

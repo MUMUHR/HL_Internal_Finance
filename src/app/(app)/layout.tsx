@@ -1,22 +1,16 @@
 import { createClient } from '@/lib/supabase/server';
 import { redirect } from 'next/navigation';
-import Sidebar from '@/components/ui/Sidebar';
+import ClientLayout from '@/components/ui/ClientLayout';
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
-  // Add 'await' right here
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
 
   if (!user) redirect('/login');
 
   return (
-    <div className="flex h-screen overflow-hidden bg-slate-50">
-      <Sidebar />
-      <main className="flex-1 overflow-y-auto">
-        <div className="p-6 max-w-7xl mx-auto">
-          {children}
-        </div>
-      </main>
-    </div>
+    <ClientLayout>
+      {children}
+    </ClientLayout>
   );
 }
