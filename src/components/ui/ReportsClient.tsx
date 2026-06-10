@@ -4,6 +4,7 @@ import { useState, useMemo } from 'react';
 import { useRouter } from 'next/navigation'; // 👈 Tambahkan router untuk navigasi preview
 import { Eye } from 'lucide-react'; // 👈 Tambahkan ikon pratinjau standar
 import { formatRupiah, getMonthName } from '@/utils/finance';
+import type { ReportPreviewPayload, ReportPreviewMonthRow } from '@/types/preview';
 
 interface Props {
   transactions: any[];
@@ -107,14 +108,21 @@ export default function ReportsClient({ transactions, customers }: Props) {
 
   // ── Fungsi Transit & Pengemasan Data Menuju Universal Print Preview ──
   const handleTransitKePreview = () => {
-    const title = reportType === 'overall'
-      ? 'Laporan Ringkasan Keseluruhan Finansial'
-      : reportType === 'customer'
-        ? `Laporan Finansial Pelanggan: ${customers.find(c => c.id === selectedCustomerId)?.nama ?? 'Semua Pelanggan'}`
-        : `Laporan Finansial Tipe Produk: ${selectedProductType}`;
+    function safeNum(v: unknown): number {
+      if (typeof v === 'number' && !isNaN(v) && isFinite(v)) return v;
+      return 0;
+    }
+
+    const title =
+      reportType === 'overall'
+        ? 'Laporan Ringkasan Keseluruhan Finansial'
+        : reportType === 'customer'
+          ? `Laporan Finansial Pelanggan: ${customers.find(c => c.id === selectedCustomerId)?.nama ?? 'Semua Pelanggan'
+          }`
+          : `Laporan Finansial Tipe Produk: ${selectedProductType}`;
 
     const subParts: string[] = [];
-    if (filterMonth) subParts.push(`Bulan: ${getMonthName(filterMonth)}`);
+    if (filterMonth) subParts.push(`Bulan: ${getMonthName(filterMonth as number)}`);
     if (filterYear) subParts.push(`Tahun: ${filterYear}`);
     const subtitle = subParts.length > 0 ? subParts.join(' · ') : 'Periode Semua Waktu';
 
@@ -122,38 +130,39 @@ export default function ReportsClient({ transactions, customers }: Props) {
       weekday: 'long',
       day: 'numeric',
       month: 'long',
-      year: 'numeric'
+      year: 'numeric',
     });
 
-    const transitPayload = {
-      reportType: 'report' as const, // Menandakan jenis rekap multi-row tabular
+    const rows: ReportPreviewMonthRow[] = monthlyData.map(row => ({
+      label: row.label,
+      omzet: safeNum(row.omzet),
+      laba: safeNum(row.laba),
+      piutang: safeNum(row.piutang),
+      paid: safeNum(row.paid),
+      omzetLm: safeNum(row.omzetLm),
+      omzetBr: safeNum(row.omzetBr),
+    }));
+
+    const transitPayload: ReportPreviewPayload = {
+      reportType: 'report',
       title,
       subtitle,
       todayStr: formatHariIni,
       summary: {
-        omzetLunas: summary.omzetLunas,
-        labaLunas: summary.labaLunas,
-        piutangOutstanding: summary.piutangOutstanding,
-        totalPaid: summary.totalPaid,
-        omzetLm: summary.omzetLm,
-        omzetBr: summary.omzetBr,
+        omzetLunas: safeNum(summary.omzetLunas),
+        labaLunas: safeNum(summary.labaLunas),
+        piutangOutstanding: safeNum(summary.piutangOutstanding),
+        totalPaid: safeNum(summary.totalPaid),
+        omzetLm: safeNum(summary.omzetLm),
+        omzetBr: safeNum(summary.omzetBr),
       },
-      // Pemetaan data baris bulanan ke tabel preview universal
-      details: monthlyData.map(row => ({
-        label: row.label,
-        omzet: row.omzet,
-        laba: row.laba,
-        piutang: row.piutang,
-        paid: row.paid,
-        omzetLm: row.omzetLm,
-        omzetBr: row.omzetBr
-      }))
+      monthlyData: rows,
     };
 
-    // Eksekusi serialisasi data ke sessionStorage dan alihkan ke halaman A4
     sessionStorage.setItem('hl_finance_transit_report', JSON.stringify(transitPayload));
     router.push('/preview');
   };
+
 
   const MONTHS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
 
@@ -218,8 +227,8 @@ export default function ReportsClient({ transactions, customers }: Props) {
                   key={t}
                   onClick={() => setSelectedProductType(t)}
                   className={`px-6 py-2 rounded-lg font-bold text-sm border-2 transition-all ${selectedProductType === t
-                      ? t === 'LM' ? 'border-blue-500 bg-blue-50 text-blue-700' : 'border-orange-500 bg-orange-50 text-orange-700'
-                      : 'border-slate-200 bg-white text-slate-500'
+                    ? t === 'LM' ? 'border-blue-500 bg-blue-50 text-blue-700' : 'border-orange-500 bg-orange-50 text-orange-700'
+                    : 'border-slate-200 bg-white text-slate-500'
                     }`}
                 >
                   {t}

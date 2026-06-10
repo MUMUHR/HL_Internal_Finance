@@ -44,7 +44,7 @@ export default function LoginPage() {
 
         {/* Logo */}
         <div className="relative z-10">
-          <div className="flex items-center justify-center w-14 h-14 rounded-lg bg-white/15 backdrop-blur-sm border border-white/20 shadow-xl">
+          <div className="flex items-center justify-center w-14 h-14 rounded-sm bg-white/15 backdrop-blur-sm border border-white/20 shadow-xl">
             <span className="text-white text-xl font-black tracking-tight">HL</span>
           </div>
         </div>
@@ -69,7 +69,7 @@ export default function LoginPage() {
 
       {/* Right Panel — Login Form */}
       <div className="flex-1 flex items-center justify-center p-6 sm:p-12 lg:p-8">
-        <div className="w-full max-w-[400px] bg-white rounded-3xl lg:rounded-none shadow-xl lg:shadow-none p-8 sm:p-10 lg:p-0">
+        <div className="w-full max-w-[400px] bg-white rounded-lg lg:rounded-none shadow-xl lg:shadow-none p-8 sm:p-10 lg:p-0">
           
           {/* Mobile/Tablet logo */}
           <div className="flex lg:hidden items-center justify-center gap-3 mb-10">

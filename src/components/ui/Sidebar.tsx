@@ -107,7 +107,7 @@ return (
                 key={item.href}
                 href={item.href}
                 onClick={onClose} // Tutup sidebar setelah navigasi (di mobile)
-                className={`relative flex items-center gap-3 px-3 py-3 rounded-xl text-sm font-medium transition-all duration-150 ${
+                className={`relative flex items-center gap-3 px-3 py-3 rounded-md text-sm font-medium transition-all duration-150 ${
                   isActive
                     ? 'bg-blue-50 text-blue-600'
                     : 'text-slate-500 hover:bg-slate-50 hover:text-slate-700'

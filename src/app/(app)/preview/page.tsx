@@ -1,255 +1,276 @@
+/**
+ * HL Internal Finance — Preview Page
+ * src/app/(app)/preview/page.tsx
+ *
+ * Halaman A4 universal untuk pratinjau & ekspor PDF.
+ * Routing berbasis switch(reportType) — bukan nested if.
+ */
+
 'use client';
 
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { Printer, ArrowLeft, Loader2, FileText, CheckCircle2 } from 'lucide-react';
-import { downloadReportPDF } from '@/utils/pdf';
+import { Printer, ArrowLeft, Loader2 } from 'lucide-react';
 
-// ── TypeScript Interfaces ───────────────────────────────────────────────────
+// ── Types ─────────────────────────────────────────────────────────────────────
+import type {
+  PreviewPayload,
+  DashboardPreviewPayload,
+  CustomerPreviewPayload,
+  TransactionPreviewPayload,
+  ReportPreviewPayload,
+} from '@/types/preview';
 
-interface TransitReportData {
-    reportType: 'dashboard' | 'transaction' | 'report';
-    title: string;
-    subtitle?: string;
-    todayStr: string;
-    summary: {
-        omzetLunas: number;
-        labaLunas: number;
-        piutangOutstanding: number;
-        totalPaid: number;
-        omzetLm?: number;
-        omzetBr?: number;
-    };
-    details?: any[];
-}
+// ── Preview Components ────────────────────────────────────────────────────────
+import DashboardPreview from '@/components/preview/DashboardPreview';
+import CustomerPreview from '@/components/preview/CustomerPreview';
+import TransactionPreview from '@/components/preview/TransactionPreview';
+import ReportPreview from '@/components/preview/ReportPreview';
 
-// ── Helpers ──────────────────────────────────────────────────────────────────
+// ── PDF Exporters (lazy, dari utils/pdf.ts yang ada) ─────────────────────────
+import {
+  downloadCustomerPreviewPDF,
+  downloadReportPDF,
+  downloadSingleTransactionPDF,
+} from '@/utils/pdf';
 
-function formatFullRupiah(n: number) {
-    return new Intl.NumberFormat('id-ID', {
-        style: 'currency',
-        currency: 'IDR',
-        maximumFractionDigits: 0
-    }).format(n);
-}
+// ─── Constants ────────────────────────────────────────────────────────────────
 
-export default function PreviewPage() {
-    const router = useRouter();
-    const [reportData, setReportData] = useState<TransitReportData | null>(null);
-    const [isLoading, setIsLoading] = useState(true);
-    const [isExporting, setIsExporting] = useState(false);
+const SESSION_KEY = 'hl_finance_transit_report';
 
-    useEffect(() => {
-        try {
-            const rawData = sessionStorage.getItem('hl_finance_transit_report');
-            if (!rawData) {
-                // Jika diakses langsung tanpa data transit, kembalikan ke dashboard
-                router.push('/dashboard');
-                return;
-            }
-            setReportData(JSON.parse(rawData));
-        } catch (error) {
-            console.error('Failed to parse transit report data:', error);
-            router.push('/dashboard');
-        } finally {
-            setIsLoading(false);
-        }
-    }, [router]);
+// ─── PDF Export Router ────────────────────────────────────────────────────────
 
-    const handleActionCetak = async () => {
-        if (!reportData) return;
-        try {
-            setIsExporting(true);
-
-            // Eksekusi fungsi pdf bawaan utilitas proyek
-            await downloadReportPDF(
-                reportData.title,
-                reportData.summary,
-                reportData.details || []
-            );
-        } catch (err) {
-            console.error('PDF Export Error:', err);
-        } finally {
-            setIsExporting(false);
-        }
-    };
-
-    const handleKembalilah = () => {
-        // Bersihkan transit data setelah selesai demi keamanan state berkala
-        sessionStorage.removeItem('hl_finance_transit_report');
-        router.back();
-    };
-
-    if (isLoading) {
-        return (
-            <div className="h-screen w-full flex flex-col items-center justify-center bg-[#f6f8fb] gap-3">
-                <Loader2 className="w-8 h-8 text-[#2563eb] animate-spin" />
-                <p className="text-sm font-bold text-slate-500">Mempersiapkan Lembar Cetak...</p>
-            </div>
-        );
+async function exportPDF(payload: PreviewPayload): Promise<void> {
+  switch (payload.reportType) { 
+    case 'dashboard': {
+      const d = payload as DashboardPreviewPayload;
+      
+      await downloadReportPDF(
+        d.title,
+        {
+          omzetLunas: d.summary.omzetLunas,
+          labaLunas: d.summary.labaLunas,
+          piutangOutstanding: d.summary.piutangOutstanding,
+          totalPaid: d.summary.totalPaid,
+          omzetLm: d.summary.omzetLm,
+          omzetBr: d.summary.omzetBr,
+        },
+        d.details.map(r => ({
+          label: r.month,
+          omzet: r.omzet,
+          laba: r.laba,
+          piutang: r.piutang,
+          paid: r.paid,
+          omzetLm: r.omzetLm,
+          omzetBr: r.omzetBr,
+        }))
+      );
+      break;
     }
 
-    if (!reportData) return null;
+    case 'customer': {
+      const c = payload as CustomerPreviewPayload;
+      await downloadCustomerPreviewPDF(c);
+      break;
+    }
 
-    return (
-        <div className="min-h-screen bg-slate-900/5 p-4 md:p-8 flex flex-col items-center print:bg-white print:p-0">
+    case 'transaction': {
+      const t = payload as TransactionPreviewPayload;
+      // Rekonstruksi objek tx yang kompatibel dengan downloadSingleTransactionPDF
+      await downloadSingleTransactionPDF({
+        nomor_bon: t.nomorBon,
+        status: t.status,
+        tanggal: t.tanggal,
+        tanggal_pelunasan: t.tanggalPelunasan,
+        is_bonus: t.isBonus,
+        deskripsi: t.deskripsi,
+        omzet_total: t.omzetTotal,
+        ongkir: t.ongkir,
+        customer: { nama: t.customerName },
+        lines: t.lines.map(l => ({
+          product_tipe: l.productTipe,
+          product_nama: l.productNama,
+          discount_steps: l.discountSteps,
+          discounted_unit_price: l.discountedUnitPrice,
+          quantity: l.quantity,
+          line_omzet: l.lineOmzet,
+          is_bonus_item: l.isBonusItem,
+        })),
+      });
+      break;
+    }
 
-            {/* ── Toolbar Aksi Kontrol (Disembunyikan saat cetak fisik) ── */}
-            <div className="w-full max-w-[210mm] flex flex-col sm:flex-row items-center justify-between gap-4 mb-6 print:hidden bg-white p-4 rounded-xl border border-[#dbe4f0] shadow-sm">
-                <button
-                    onClick={handleKembalilah}
-                    className="flex items-center gap-2 text-xs font-bold text-slate-600 hover:text-slate-900 bg-slate-100 hover:bg-slate-200/80 px-3 py-2 rounded-lg transition-colors"
-                >
-                    <ArrowLeft className="w-4 h-4" />
-                    Kembali ke Halaman Asal
-                </button>
+    case 'report': {
+      const r = payload as ReportPreviewPayload;
+      await downloadReportPDF(
+        r.title,
+        {
+          omzetLunas: r.summary.omzetLunas,
+          labaLunas: r.summary.labaLunas,
+          piutangOutstanding: r.summary.piutangOutstanding,
+          totalPaid: r.summary.totalPaid,
+          omzetLm: r.summary.omzetLm,
+          omzetBr: r.summary.omzetBr,
+        },
+        r.monthlyData.map(row => ({
+          label: row.label,
+          omzet: row.omzet,
+          laba: row.laba,
+          piutang: row.piutang,
+          paid: row.paid,
+          omzetLm: row.omzetLm,
+          omzetBr: row.omzetBr,
+        }))
+      );
+      break;
+    }
 
-                <div className="flex items-center gap-2">
-                    <span className="text-xs font-semibold text-slate-400 mr-2">
-                        Mode Dokumen: <strong className="text-slate-700 capitalize">{reportData.reportType}</strong>
-                    </span>
-                    <button
-                        onClick={handleActionCetak}
-                        disabled={isExporting}
-                        className="flex items-center gap-2 px-5 py-2 text-xs font-bold text-white bg-[#2563eb] hover:bg-[#1d4ed8] rounded-lg shadow-sm transition-colors disabled:opacity-50"
-                    >
-                        {isExporting ? (
-                            <>
-                                <Loader2 className="w-4 h-4 animate-spin" />
-                                Mengekspor Dokumen...
-                            </>
-                        ) : (
-                            <>
-                                <Printer className="w-4 h-4" />
-                                Konfirmasi & Download PDF
-                            </>
-                        )}
-                    </button>
-                </div>
-            </div>
+    default:
+      throw new Error('Unknown reportType');
+  }
+}
 
-            {/* ── Simulasi Lembar Kertas Fisik A4 ── */}
-            <div className="w-full max-w-[210mm] min-h-[297mm] bg-white border border-[#dbe4f0] shadow-xl rounded-md p-[15mm] flex flex-col justify-between print:border-none print:shadow-none print:p-0 print:w-full print:min-h-0">
+// ─── Preview Content Router ───────────────────────────────────────────────────
 
-                <div className="space-y-6">
-                    {/* Header Lembar Cetak */}
-                    <div className="border-b-2 border-slate-800 pb-4 flex justify-between items-start">
-                        <div>
-                            <h2 className="text-lg font-black tracking-tight text-slate-900">HL SALES & RECEIVABLES</h2>
-                            <p className="text-[10px] text-slate-400 font-bold uppercase tracking-wider">{reportData.subtitle || 'Internal Executive Financial Summary'}</p>
-                        </div>
-                        <div className="text-right">
-                            <p className="font-bold text-slate-800 text-sm">{reportData.title}</p>
-                            <p className="text-[11px] text-slate-400 font-medium mt-0.5">{reportData.todayStr}</p>
-                        </div>
-                    </div>
-
-                    {/* Sifat Akuntansi Informasi Box */}
-                    <div className="bg-slate-50 border border-[#dbe4f0] rounded-lg p-3 text-[11px] text-slate-600 flex items-start gap-2.5">
-                        <CheckCircle2 className="w-4 h-4 text-[#16a34a] shrink-0 mt-0.5" />
-                        <div className="leading-relaxed">
-                            <strong>Sistem Pencatatan Finansial HL:</strong> Laporan ini diproses berbasis <span className="underline decoration-indigo-500 font-bold">Cash Basis</span>.
-                            Omzet bersih, keuntungan bersih perusahaan, beserta akumulasi kuota bonus pelanggan hanya dihitung penuh dari transaksi berstatus <strong>Lunas</strong>.
-                            Nilai piutang tidak dimasukkan ke kas masuk melainkan dicatat sebagai outstanding piutang.
-                        </div>
-                    </div>
-
-                    {/* Grid Ringkasan Keuangan Utama */}
-                    <div className="space-y-3">
-                        <h4 className="font-bold text-slate-900 uppercase tracking-wider text-[11px] border-b border-slate-200 pb-1">
-                            Rangkuman Kesehatan Keuangan (IDR)
-                        </h4>
-                        <div className="grid grid-cols-2 gap-4">
-                            <div className="bg-[#f6f8fb] p-4 rounded border border-[#dbe4f0]">
-                                <span className="text-[10px] font-bold text-slate-400 uppercase">Total Omzet Bersih</span>
-                                <p className="text-base font-black text-[#2563eb] mt-1">
-                                    {formatFullRupiah(reportData.summary.omzetLunas)}
-                                </p>
-                                <span className="text-[9px] text-slate-400 block mt-0.5">*Excl. Ongkir, Status Lunas</span>
-                            </div>
-                            <div className="bg-[#f6f8fb] p-4 rounded border border-[#dbe4f0]">
-                                <span className="text-[10px] font-bold text-slate-400 uppercase">Laba Bersih HL</span>
-                                <p className="text-base font-black text-[#16a34a] mt-1">
-                                    {formatFullRupiah(reportData.summary.labaLunas)}
-                                </p>
-                                <span className="text-[9px] text-slate-400 block mt-0.5">*Formula: Omzet - Modal Produk</span>
-                            </div>
-                            <div className="bg-[#f6f8fb] p-4 rounded border border-[#dbe4f0]">
-                                <span className="text-[10px] font-bold text-slate-400 uppercase">Outstanding Piutang Active</span>
-                                <p className="text-base font-black text-[#b45309] mt-1">
-                                    {formatFullRupiah(reportData.summary.piutangOutstanding)}
-                                </p>
-                                <span className="text-[9px] text-slate-400 block mt-0.5">*Belum Dilunasi Oleh Pelanggan</span>
-                            </div>
-                            <div className="bg-[#f6f8fb] p-4 rounded border border-[#dbe4f0]">
-                                <span className="text-[10px] font-bold text-slate-400 uppercase">Total Kas Masuk Terhitung</span>
-                                <p className="text-base font-black text-violet-700 mt-1">
-                                    {formatFullRupiah(reportData.summary.totalPaid)}
-                                </p>
-                                <span className="text-[9px] text-slate-400 block mt-0.5">*Formula: Omzet + Ongkir (Lunas)</span>
-                            </div>
-                        </div>
-                    </div>
-
-                    {/* Conditional Rendering Spesifik Segmen Produk (Jika dikirim dari Dashboard) */}
-                    {reportData.summary.omzetLm !== undefined && reportData.summary.omzetBr !== undefined && (
-                        <div className="space-y-2 pt-2">
-                            <h4 className="font-bold text-slate-900 uppercase tracking-wider text-[11px] border-b border-slate-200 pb-1">
-                                Distribusi Nilai Berdasarkan Segmen Produk
-                            </h4>
-                            <div className="grid grid-cols-2 gap-4 text-xs">
-                                <div className="flex justify-between items-center py-1 border-b border-dashed border-[#dbe4f0]">
-                                    <span className="text-slate-500 font-medium">Total Omzet Tipe Logam (LM):</span>
-                                    <span className="font-bold text-slate-800">{formatFullRupiah(reportData.summary.omzetLm)}</span>
-                                </div>
-                                <div className="flex justify-between items-center py-1 border-b border-dashed border-[#dbe4f0]">
-                                    <span className="text-slate-500 font-medium">Total Omzet Tipe Barang (BR):</span>
-                                    <span className="font-bold text-slate-800">{formatFullRupiah(reportData.summary.omzetBr)}</span>
-                                </div>
-                            </div>
-                        </div>
-                    )}
-
-                    {/* Render Detail Breakdown Bulanan / Transaksi jika tersedia */}
-                    {reportData.details && reportData.details.length > 0 && (
-                        <div className="space-y-2 pt-4">
-                            <h4 className="font-bold text-slate-900 uppercase tracking-wider text-[11px] border-b border-slate-200 pb-1">
-                                Log Rincian Historis Berkas Transit
-                            </h4>
-                            <table className="w-full text-left border-collapse text-[11px]">
-                                <thead>
-                                    <tr className="bg-slate-100 text-slate-700 font-bold border-b border-[#dbe4f0]">
-                                        <th className="p-2">Periode / Label</th>
-                                        <th className="p-2 text-right">Omzet</th>
-                                        <th className="p-2 text-right">Porsi LM</th>
-                                        <th className="p-2 text-right">Porsi BR</th>
-                                    </tr>
-                                </thead>
-                                <tbody className="divide-y divide-slate-100">
-                                    {reportData.details.map((row: any, idx: number) => (
-                                        <tr key={idx} className="text-slate-600">
-                                            <td className="p-2 font-medium">{row.label}</td>
-                                            <td className="p-2 text-right font-semibold text-slate-800">{formatFullRupiah(row.omzet)}</td>
-                                            <td className="p-2 text-right text-slate-500">{formatFullRupiah(row.omzetLm || 0)}</td>
-                                            <td className="p-2 text-right text-slate-500">{formatFullRupiah(row.omzetBr || 0)}</td>
-                                        </tr>
-                                    ))}
-                                </tbody>
-                            </table>
-                        </div>
-                    )}
-                </div>
-
-                {/* Bagian Tanda Tangan Fisik */}
-                <div className="flex justify-end pt-12">
-                    <div className="text-center w-40 text-xs">
-                        <p className="text-slate-400">Penanggung Jawab,</p>
-                        <div className="h-16" />
-                        <p className="font-bold text-slate-800 border-t border-slate-400 pt-1.5">Administrator HL</p>
-                    </div>
-                </div>
-
-            </div>
+function PreviewContent({ payload }: { payload: PreviewPayload }) {
+  switch (payload.reportType) {
+    case 'dashboard':
+      return <DashboardPreview data={payload as DashboardPreviewPayload} />;
+    case 'customer':
+      return <CustomerPreview data={payload as CustomerPreviewPayload} />;
+    case 'transaction':
+      return <TransactionPreview data={payload as TransactionPreviewPayload} />;
+    case 'report':
+      return <ReportPreview data={payload as ReportPreviewPayload} />;
+    default:
+      return (
+        <div className="text-center py-20 text-red-500 font-bold">
+          Error: reportType tidak dikenali.
         </div>
+      );
+  }
+}
+
+// ─── Page ─────────────────────────────────────────────────────────────────────
+
+export default function PreviewPage() {
+  const router = useRouter();
+  const [payload, setPayload] = useState<PreviewPayload | null>(null);
+  const [isLoading, setIsLoading] = useState(true);
+  const [isExporting, setIsExporting] = useState(false);
+  const [exportError, setExportError] = useState<string | null>(null);
+
+  useEffect(() => {
+    try {
+      const raw = sessionStorage.getItem(SESSION_KEY);
+      if (!raw) {
+        router.push('/dashboard');
+        return;
+      }
+      const parsed = JSON.parse(raw) as PreviewPayload;
+      setPayload(parsed);
+    } catch (err) {
+      console.error('[PreviewPage] Gagal parse sessionStorage:', err);
+      router.push('/dashboard');
+    } finally {
+      setIsLoading(false);
+    }
+  }, [router]);
+
+  const handleExport = async () => {
+    if (!payload) return;
+    setIsExporting(true);
+    setExportError(null);
+    try {
+      await exportPDF(payload);
+    } catch (err) {
+      console.error('[PreviewPage] PDF export error:', err);
+      setExportError('Gagal mengekspor PDF. Silakan coba lagi.');
+    } finally {
+      setIsExporting(false);
+    }
+  };
+
+  const handleBack = () => {
+    sessionStorage.removeItem(SESSION_KEY);
+    router.back();
+  };
+
+  // ── Loading ──
+  if (isLoading) {
+    return (
+      <div className="h-screen w-full flex flex-col items-center justify-center bg-[#f6f8fb] gap-3 px-4 text-center">
+        <Loader2 className="w-8 h-8 text-[#2563eb] animate-spin" />
+        <p className="text-sm font-bold text-slate-500">Mempersiapkan Lembar Cetak...</p>
+      </div>
     );
+  }
+
+  if (!payload) return null;
+
+  return (
+    <div className="min-h-screen bg-slate-900/5 p-4 sm:p-6 md:p-8 flex flex-col items-center print:bg-white print:p-0 w-full overflow-x-hidden">
+
+      {/* ── Toolbar ── */}
+      <div className="w-full max-w-[210mm] flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-4 mb-6 print:hidden bg-white p-4 rounded-xl border border-[#dbe4f0] shadow-sm">
+        <button
+          onClick={handleBack}
+          className="flex items-center justify-center gap-2 text-xs font-bold text-slate-600 hover:text-slate-900 bg-slate-100 hover:bg-slate-200/80 px-3 py-2.5 sm:py-2 rounded-lg transition-colors w-full sm:w-auto"
+        >
+          <ArrowLeft className="w-4 h-4 shrink-0" />
+          Kembali ke Halaman Asal
+        </button>
+
+        <div className="flex flex-col sm:flex-row sm:items-center justify-end gap-3 w-full sm:w-auto">
+          <span className="text-[11px] sm:text-xs font-semibold text-slate-400 text-center sm:text-right">
+            Mode Dokumen:{' '}
+            <strong className="text-slate-700 capitalize">{payload.reportType}</strong>
+          </span>
+
+          {exportError && (
+            <span className="text-[11px] text-red-500 font-semibold">{exportError}</span>
+          )}
+
+          <button
+            onClick={handleExport}
+            disabled={isExporting}
+            className="flex items-center justify-center gap-2 px-5 py-2.5 sm:py-2 text-xs font-bold text-white bg-[#2563eb] hover:bg-[#1d4ed8] rounded-lg shadow-sm transition-colors disabled:opacity-50 w-full sm:w-auto"
+          >
+            {isExporting ? (
+              <>
+                <Loader2 className="w-4 h-4 animate-spin shrink-0" />
+                Mengekspor Dokumen...
+              </>
+            ) : (
+              <>
+                <Printer className="w-4 h-4 shrink-0" />
+                Konfirmasi & Download PDF
+              </>
+            )}
+          </button>
+        </div>
+      </div>
+
+      {/* ── Lembar A4 ── */}
+      <div className="w-full max-w-[210mm] overflow-x-auto pb-4 print:overflow-visible print:pb-0 scrollbar-thin">
+        <div className="w-[210mm] min-h-[297mm] bg-white border border-[#dbe4f0] shadow-xl rounded-md p-[15mm] flex flex-col justify-between print:border-none print:shadow-none print:p-0 print:w-full print:min-h-0 mx-auto">
+
+          <div>
+            <PreviewContent payload={payload} />
+          </div>
+
+          {/* ── Tanda Tangan ── */}
+          <div className="flex justify-end pt-12">
+            <div className="text-center w-40 text-xs">
+              <p className="text-slate-400">Penanggung Jawab,</p>
+              <div className="h-16" />
+              <p className="font-bold text-slate-800 border-t border-slate-400 pt-1.5">Administrator HL</p>
+            </div>
+          </div>
+
+        </div>
+      </div>
+
+    </div>
+  );
 }

@@ -68,6 +68,9 @@ export default async function DashboardPage() {
     omzet: number;
     lm: number;
     br: number;
+    laba: number;
+    piutang: number;
+    paid: number;
   }>();
 
   for (const t of realTxs) {
@@ -79,18 +82,32 @@ export default async function DashboardPage() {
     if (!monthMap.has(key)) {
       monthMap.set(key, {
         key,
-        month: date.toLocaleDateString('id-ID', { month: 'short', year: '2-digit' }),
+        month: date.toLocaleDateString('id-ID', {
+          month: 'short',
+          year: '2-digit'
+        }),
         omzet: 0,
         lm: 0,
         br: 0,
+        laba: 0,
+        piutang: 0,
+        paid: 0,
       });
     }
 
     const item = monthMap.get(key)!;
 
-    item.omzet += safeNum(t.omzet_total);
-    item.lm += safeNum(t.omzet_lm);
-    item.br += safeNum(t.omzet_br);
+    if (t.status === 'Lunas') {
+      item.omzet += safeNum(t.omzet_total);
+      item.lm += safeNum(t.omzet_lm);
+      item.br += safeNum(t.omzet_br);
+      item.laba += safeNum(t.laba_total);
+      item.paid += safeNum(t.omzet_total) + safeNum(t.ongkir);
+    }
+
+    if (t.status === 'Piutang') {
+      item.piutang += safeNum(t.omzet_total) + safeNum(t.ongkir);
+    }
   }
 
   // 🔥 FIX: sort kronologis bener

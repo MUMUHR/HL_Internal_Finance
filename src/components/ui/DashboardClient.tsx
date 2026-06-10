@@ -1,3 +1,5 @@
+// DashboardClient.tsx
+
 'use client';
 import { useState } from 'react';
 import { useRouter } from 'next/navigation'; // 👈 Impor Router
@@ -10,6 +12,7 @@ import {
   Download, Calendar, ArrowUpRight
 } from 'lucide-react';
 import Link from 'next/link';
+import { DashboardPreviewPayload } from '@/types/preview';
 
 // ── Helpers ──────────────────────────────────────────────────────────────────
 
@@ -51,7 +54,15 @@ const formatAxis = (v: number) => {
 
 interface Props {
   kpi: { totalPiutang: number; totalPaid: number; totalOmzet: number; totalLaba: number };
-  chartData: { month: string; omzet: number; lm: number; br: number }[];
+  chartData: {
+    month: string;
+    omzet: number;
+    lm: number;
+    br: number;
+    laba: number;
+    piutang: number;
+    paid: number;
+  }[];
   pieData: { lunas: number; piutang: number };
   counts: { customers: number; products: number };
   recentTransactions: any[];
@@ -130,31 +141,47 @@ export default function DashboardClient({ kpi, chartData, pieData, counts, recen
 
   // ── Alur Transit Data ke Halaman Preview universal ──
   const handleNavigasiKePreview = () => {
-    const transitPayload = {
-      reportType: 'dashboard' as const,
+    function safeNum(v: unknown): number {
+      if (typeof v === 'number' && !isNaN(v) && isFinite(v)) return v;
+      return 0;
+    }
+
+    const transitPayload: DashboardPreviewPayload = {
+      reportType: 'dashboard',
       title: 'HL Sales & Receivables Analytics Summary',
       subtitle: 'Executive Dashboard Analytics Report',
       todayStr: today,
       summary: {
-        omzetLunas: totalOmzet,
-        labaLunas: totalLaba,
-        piutangOutstanding: totalPiutang,
-        totalPaid: totalPaid,
-        omzetLm: chartData.reduce((a, b) => a + (b.lm || 0), 0),
-        omzetBr: chartData.reduce((a, b) => a + (b.br || 0), 0),
+        omzetLunas: safeNum(totalOmzet),
+        labaLunas: safeNum(totalLaba),
+        piutangOutstanding: safeNum(totalPiutang),
+        totalPaid: safeNum(totalPaid),
+        omzetLm: chartData.reduce((a, b) => a + safeNum(b.lm), 0),
+        omzetBr: chartData.reduce((a, b) => a + safeNum(b.br), 0),
       },
-      details: chartData.map((d) => ({
-        label: d.month,
-        omzet: d.omzet,
-        omzetLm: d.lm,
-        omzetBr: d.br,
+      counts: {
+        customers: safeNum(counts.customers),
+        products: safeNum(counts.products),
+      },
+      pieData: {
+        lunas: safeNum(pieData.lunas),
+        piutang: safeNum(pieData.piutang),
+      },
+      details: chartData.map(d => ({
+        month: d.month,
+        omzet: safeNum(d.omzet),
+        omzetLm: safeNum(d.lm),
+        omzetBr: safeNum(d.br),
+        laba: safeNum(d.laba),
+        piutang: safeNum(d.piutang),
+        paid: safeNum(d.paid),
       }))
     };
 
-    // Set item ke sessionStorage sebelum pindah route
     sessionStorage.setItem('hl_finance_transit_report', JSON.stringify(transitPayload));
     router.push('/preview');
   };
+
 
   return (
     <div className="space-y-6 pb-10 max-w-7xl mx-auto">
@@ -258,7 +285,7 @@ export default function DashboardClient({ kpi, chartData, pieData, counts, recen
                     ))}
                   </Pie>
                   <Tooltip
-                    formatter={(v: number) => [`${v} bon`, '']}
+                    formatter={(value: any) => [`${value ?? 0} bon`, '']}
                     contentStyle={{ borderRadius: '8px', border: '1px solid #dbe4f0', fontSize: '11px', fontWeight: 'bold' }}
                   />
                 </PieChart>
@@ -381,7 +408,7 @@ export default function DashboardClient({ kpi, chartData, pieData, counts, recen
                 recentTransactions.map((tx) => {
                   // Fallback angka ke 0 untuk mencegah hasil NaN jika null/undefined
                   const tagihan = (tx.omzet_total || 0) + (tx.ongkir || 0);
-                  
+
                   // Fallback tanggal mencegah error invalid date object
                   const tanggalValid = tx.tanggal ? new Date(tx.tanggal) : new Date();
 

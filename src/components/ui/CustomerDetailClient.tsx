@@ -32,6 +32,7 @@ import {
   Calendar
 } from 'lucide-react';
 import CustomerForm from './CustomerForm';
+import type { CustomerPreviewPayload, CustomerPreviewTransaction } from '@/types/preview';
 
 interface Props {
   customer: Customer;
@@ -127,30 +128,56 @@ export default function CustomerDetailClient({ customer, transactions }: Props) 
     router.refresh();
   }
 
+
   const handlePreviewPDF = () => {
     if (!activeKey) return;
 
-    const activeMonthLabel = monthKeys.find(mk => mk.key === activeKey)?.label || '';
+    function safeNum(v: unknown): number {
+      if (typeof v === 'number' && !isNaN(v) && isFinite(v)) return v;
+      return 0;
+    }
 
-    const transitData = {
-      reportType: 'transaction',
-      title: `Laporan Transaksi: ${customer.nama}`,
+    const activeMonthLabel = monthKeys.find(mk => mk.key === activeKey)?.label ?? '';
+
+    const txList: CustomerPreviewTransaction[] = monthTransactions.map(tx => {
+      const omzetTotal = safeNum(tx.omzet_total);
+      const ongkir = safeNum(tx.ongkir);
+      const tagihan = tx.is_bonus ? 0 : omzetTotal + ongkir;
+
+      return {
+        nomorBon: tx.nomor_bon,
+        tanggal: tx.tanggal,
+        status: tx.status as 'Lunas' | 'Piutang',
+        isBonus: tx.is_bonus,
+        omzetTotal,
+        ongkir,
+        tagihan,
+        tanggalPelunasan: tx.tanggal_pelunasan ?? null,
+      };
+    });
+
+    const transitData: CustomerPreviewPayload = {
+      reportType: 'customer',
+      title: `Laporan Pelanggan: ${customer.nama}`,
       subtitle: `Periode: ${activeMonthLabel}`,
-      todayStr: new Date().toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' }),
+      todayStr: new Date().toLocaleDateString('id-ID', {
+        weekday: 'long',
+        day: 'numeric',
+        month: 'long',
+        year: 'numeric',
+      }),
+      customerName: customer.nama,
+      periodLabel: activeMonthLabel,
       summary: {
-        omzetLunas: monthStats.total_omzet,
-        labaLunas: monthStats.total_laba,
-        piutangOutstanding: monthStats.total_piutang,
-        totalPaid: monthStats.total_paid,
-        omzetLm: monthStats.total_omzet_lm,
-        omzetBr: monthStats.total_omzet_br,
+        omzetLunas: safeNum(monthStats.total_omzet),
+        labaLunas: safeNum(monthStats.total_laba),
+        piutangOutstanding: safeNum(monthStats.total_piutang),
+        totalPaid: safeNum(monthStats.total_paid),
+        omzetLm: safeNum(monthStats.total_omzet_lm),
+        omzetBr: safeNum(monthStats.total_omzet_br),
       },
-      details: monthTransactions.map(tx => ({
-        label: `${tx.nomor_bon} | ${formatDate(tx.tanggal)} ${tx.is_bonus ? '(Bonus)' : ''}`,
-        omzet: tx.is_bonus ? 0 : (tx.omzet_total + tx.ongkir),
-        omzetLm: tx.omzet_lm || 0,
-        omzetBr: tx.omzet_br || 0
-      }))
+      monthKey: activeKey,
+      transactions: txList,
     };
 
     sessionStorage.setItem('hl_finance_transit_report', JSON.stringify(transitData));
@@ -290,8 +317,8 @@ export default function CustomerDetailClient({ customer, transactions }: Props) 
                   key={mk.key}
                   onClick={() => setSelectedKey(mk.key)}
                   className={`w-full text-left px-4 py-3 rounded-lg text-xs font-bold transition-all flex items-center justify-between group border ${mk.key === activeKey
-                      ? 'bg-[#2563eb] text-white border-[#2563eb] shadow-sm'
-                      : 'bg-white border-[#dbe4f0] text-slate-600 hover:bg-[#f6f8fb] hover:text-[#172033]'
+                    ? 'bg-[#2563eb] text-white border-[#2563eb] shadow-sm'
+                    : 'bg-white border-[#dbe4f0] text-slate-600 hover:bg-[#f6f8fb] hover:text-[#172033]'
                     }`}
                 >
                   <span className="flex items-center gap-2">
@@ -414,8 +441,8 @@ export default function CustomerDetailClient({ customer, transactions }: Props) 
                             </td>
                             <td className="py-3 px-4 text-center">
                               <span className={`inline-block px-2.5 py-1 rounded-full text-[10px] font-extrabold ${tx.status === 'Lunas'
-                                  ? 'bg-[#e9f8ef] text-[#16a34a]'
-                                  : 'bg-[#fef3c7] text-[#b45309]'
+                                ? 'bg-[#e9f8ef] text-[#16a34a]'
+                                : 'bg-[#fef3c7] text-[#b45309]'
                                 }`}>
                                 {tx.status}
                               </span>
