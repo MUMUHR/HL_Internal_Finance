@@ -63,7 +63,7 @@ export default function Sidebar({ onClose, onLogoutClick }: SidebarProps) {
     <div className="w-64 flex-shrink-0 bg-[#2563eb] flex flex-col h-full shadow-2xl lg:shadow-none">
       
       {/* Brand & Close Button */}
-      <div className="px-5 py-[15.5px] flex items-center justify-between">
+      <div className="px-5 py-[15.9px] flex items-center justify-between">
         <div className="flex items-center gap-3">
           <div className="w-8 h-8 rounded-lg bg-white/20 flex items-center justify-center flex-shrink-0">
             <span className="text-white text-xs font-black tracking-tight">HL</span>
