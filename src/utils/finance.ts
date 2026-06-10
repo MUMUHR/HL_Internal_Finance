@@ -1,11 +1,7 @@
-/**
- * HL Internal Finance - Financial Calculation Utilities
- * Single Source of Truth for all financial calculations
- */
 
 /**
  * Cascading discount: B × (1 - d1/100) × (1 - d2/100) × … × (1 - dn/100)
- * NOT a simple sum of discounts.
+ *
  */
 export function calcDiscountedUnitPrice(basePrice: number, discountSteps: number[]): number {
   if (discountSteps.length === 0) return basePrice;

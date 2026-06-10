@@ -1,9 +1,4 @@
-/**
- * HL Internal Finance — Report Preview
- * components/preview/ReportPreview.tsx
- *
- * Menampilkan: rekap bulanan (tabel) diikuti dengan ringkasan finansial.
- */
+
 
 import { CheckCircle2 } from 'lucide-react';
 import { ReportPreviewPayload, safeNum } from '@/types/preview';

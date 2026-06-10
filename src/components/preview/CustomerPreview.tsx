@@ -1,10 +1,4 @@
-/**
- * HL Internal Finance — Customer Preview
- * components/preview/CustomerPreview.tsx
- *
- * Render lembar cetak untuk reportType: 'customer'
- * Menampilkan: nama customer, periode, riwayat transaksi bulan, dan ringkasan finansial.
- */
+
 
 import { CheckCircle2 } from 'lucide-react';
 import { CustomerPreviewPayload, safeNum } from '@/types/preview';

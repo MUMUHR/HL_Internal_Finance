@@ -1,17 +1,10 @@
-/**
- * HL Internal Finance — Preview Type Definitions
- * src/types/preview.ts
- *
- * Source of Truth untuk seluruh payload transit ke halaman /preview.
- * Tidak ada `any`. Setiap reportType punya interface tersendiri.
- */
 
 // ─── Discriminated Union Report Type ─────────────────────────────────────────
 
 export type ReportType = 'dashboard' | 'customer' | 'transaction' | 'report';
 
 // ─── Dashboard Preview Payload ────────────────────────────────────────────────
-// Dikirim dari DashboardClient → /preview (DashboardPreview)
+
 
 export interface DashboardPreviewDetail {
  month: string;
@@ -49,7 +42,7 @@ export interface DashboardPreviewPayload {
 }
 
 // ─── Customer Preview Payload ─────────────────────────────────────────────────
-// Dikirim dari CustomerDetailClient → /preview (CustomerPreview)
+
 
 export interface CustomerPreviewTransaction {
   nomorBon: string;
@@ -58,7 +51,7 @@ export interface CustomerPreviewTransaction {
   isBonus: boolean;
   omzetTotal: number;
   ongkir: number;
-  tagihan: number;       // omzet_total + ongkir (0 jika bonus)
+  tagihan: number;       
   tanggalPelunasan: string | null;
 }
 
@@ -82,7 +75,7 @@ export interface CustomerPreviewPayload {
 }
 
 // ─── Transaction Preview Payload ──────────────────────────────────────────────
-// Dikirim dari TransactionDetailClient → /preview (TransactionPreview)
+
 
 export interface TransactionPreviewLine {
   productNama: string;
@@ -115,10 +108,10 @@ export interface TransactionPreviewPayload {
 }
 
 // ─── Report Preview Payload ───────────────────────────────────────────────────
-// Dikirim dari ReportsClient → /preview (ReportPreview)
+
 
 export interface ReportPreviewMonthRow {
-  label: string;       // "Januari 2024"
+  label: string;       
   omzet: number;
   laba: number;
   piutang: number;
@@ -152,7 +145,7 @@ export type PreviewPayload =
   | ReportPreviewPayload;
 
 // ─── Safe Number Helper ───────────────────────────────────────────────────────
-// Gunakan ini di semua tempat sebelum memanggil formatRupiah
+
 
 export function safeNum(value: unknown): number {
   if (typeof value === 'number' && !isNaN(value) && isFinite(value)) return value;

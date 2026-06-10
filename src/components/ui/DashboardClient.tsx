@@ -84,7 +84,7 @@ function ChartTooltip({ active, payload, label }: any) {
 
 export default function DashboardClient({ kpi, chartData, pieData, counts, recentTransactions }: Props) {
   const { totalPiutang, totalPaid, totalOmzet, totalLaba } = kpi;
-  const router = useRouter(); // 👈 Inisialisasi router Next.js
+  const router = useRouter();
 
   const kpiCards = [
     {

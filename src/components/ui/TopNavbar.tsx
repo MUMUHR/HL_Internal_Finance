@@ -7,7 +7,7 @@ interface TopNavbarProps {
 }
 
 export default function TopNavbar({ onOpenSidebar }: TopNavbarProps) {
-  const [hasNotif] = useState(true);
+
 
   return (
     <header className="h-16 flex-shrink-0 bg- border-b border-slate-100 flex items-center px-4 sm:px-6 gap-3 sm:gap-4 sticky top-0 z-30">

@@ -22,7 +22,7 @@ export default function ReportsClient({ transactions, customers }: Props) {
   const [filterYear, setFilterYear] = useState<number | ''>('');
   const [filterMonth, setFilterMonth] = useState<number | ''>('');
 
-  // Ambil tahun yang tersedia dari daftar transaksi
+
   const years = useMemo(() => {
     const set = new Set<number>();
     for (const tx of transactions) {

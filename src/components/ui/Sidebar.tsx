@@ -1,8 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { usePathname, useRouter } from 'next/navigation';
-import { createClient } from '@/lib/supabase/client';
+import { usePathname } from 'next/navigation';
 
 const navItems = [
   {
@@ -54,20 +53,13 @@ const navItems = [
 
 interface SidebarProps {
   onClose?: () => void;
+  onLogoutClick: () => void; // Tambahan properti baru
 }
 
-export default function Sidebar({ onClose }: SidebarProps) {
+export default function Sidebar({ onClose, onLogoutClick }: SidebarProps) {
   const pathname = usePathname();
-  const router = useRouter();
 
-  async function handleLogout() {
-    const supabase = createClient();
-    await supabase.auth.signOut();
-    router.push('/login');
-    router.refresh();
-  }
-
-return (
+  return (
     <div className="w-64 flex-shrink-0 bg-[#2563eb] flex flex-col h-full shadow-2xl lg:shadow-none">
       
       {/* Brand & Close Button */}
@@ -106,7 +98,7 @@ return (
               <Link
                 key={item.href}
                 href={item.href}
-                onClick={onClose} // Tutup sidebar setelah navigasi (di mobile)
+                onClick={onClose}
                 className={`relative flex items-center gap-3 px-3 py-3 rounded-md text-sm font-medium transition-all duration-150 ${
                   isActive
                     ? 'bg-blue-50 text-blue-600'
@@ -127,7 +119,7 @@ return (
 
         {/* Bottom account panel */}
         <div className="px-3 py-4 border-t border-slate-100 space-y-2 bg-slate-50/50">
-          <div className="px-3 py-3 rounded-xl bg-white border border-slate-100 shadow-sm">
+          <div className="px-3 py-3 rounded-lg bg-white border border-slate-100 shadow-sm">
             <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">
               Single-User Mode
             </p>
@@ -135,8 +127,8 @@ return (
           </div>
 
           <button
-            onClick={handleLogout}
-            className="flex items-center gap-3 w-full px-3 py-2.5 rounded-xl text-sm font-bold text-slate-500 hover:bg-red-50 hover:text-red-600 transition-all duration-150"
+            onClick={onLogoutClick} // Menggunakan fungsi dari layout
+            className="flex items-center gap-3 w-full px-3 py-2.5 rounded-lg text-sm font-bold text-slate-500 hover:bg-red-50 hover:text-red-600 transition-all duration-150"
           >
             <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
               <path strokeLinecap="round" strokeLinejoin="round" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />

@@ -1,10 +1,4 @@
-/**
- * HL Internal Finance — Preview Page
- * src/app/(app)/preview/page.tsx
- *
- * Halaman A4 universal untuk pratinjau & ekspor PDF.
- * Routing berbasis switch(reportType) — bukan nested if.
- */
+
 
 'use client';
 
@@ -76,7 +70,6 @@ async function exportPDF(payload: PreviewPayload): Promise<void> {
 
     case 'transaction': {
       const t = payload as TransactionPreviewPayload;
-      // Rekonstruksi objek tx yang kompatibel dengan downloadSingleTransactionPDF
       await downloadSingleTransactionPDF({
         nomor_bon: t.nomorBon,
         status: t.status,
@@ -196,7 +189,7 @@ export default function PreviewPage() {
     router.back();
   };
 
-  // ── Loading ──
+
   if (isLoading) {
     return (
       <div className="h-screen w-full flex flex-col items-center justify-center bg-[#f6f8fb] gap-3 px-4 text-center">

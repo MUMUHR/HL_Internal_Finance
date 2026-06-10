@@ -1,11 +1,3 @@
-/**
- * HL Internal Finance — Transaction Preview
- * components/preview/TransactionPreview.tsx
- *
- * Render lembar cetak untuk reportType: 'transaction'
- * Menampilkan: nomor bon, customer, status, tanggal, tabel produk, total.
- * TIDAK menampilkan laporan bulanan.
- */
 
 import { CheckCircle2, XCircle } from 'lucide-react';
 import { TransactionPreviewPayload, safeNum } from '@/types/preview';

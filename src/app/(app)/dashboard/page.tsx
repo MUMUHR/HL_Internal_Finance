@@ -38,7 +38,6 @@ export default async function DashboardPage() {
 
   const txs = transactions ?? [];
 
-  // 🔴 FIX: jangan percaya data mentah
   const realTxs = txs.filter(t => !t.is_bonus);
 
   const safeNum = (v: any) => Number(v ?? 0);
@@ -60,7 +59,7 @@ export default async function DashboardPage() {
     .reduce((s, t) => s + safeNum(t.laba_total), 0);
 
   // ==============================
-  // 📊 FIXED MONTH GROUPING
+  //  MONTH GROUPING
   // ==============================
   const monthMap = new Map<string, {
     key: string;
@@ -110,7 +109,6 @@ export default async function DashboardPage() {
     }
   }
 
-  // 🔥 FIX: sort kronologis bener
   const chartData = Array.from(monthMap.values())
     .sort((a, b) => a.key.localeCompare(b.key))
     .slice(-6);

@@ -54,7 +54,6 @@ export default async function ProductsPage() {
       {/* ── FLAT DESIGN TABLE CARD ── */}
       <div className="bg-white rounded-lg border border-slate-200 shadow-sm overflow-hidden">
         {products && products.length > 0 ? (
-          /* Membungkus tabel dengan overflow horizontal */
           <div className="overflow-x-auto w-full">
             <table className="w-full min-w-[800px] text-left border-collapse table-auto">
               <thead>

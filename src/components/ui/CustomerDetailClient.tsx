@@ -31,7 +31,7 @@ import {
   ArrowUpRight,
   Calendar
 } from 'lucide-react';
-import CustomerForm from './CustomerForm';
+
 import type { CustomerPreviewPayload, CustomerPreviewTransaction } from '@/types/preview';
 
 interface Props {

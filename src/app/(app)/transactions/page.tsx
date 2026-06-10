@@ -99,7 +99,6 @@ export default async function TransactionsPage({
       {/* ── FLAT DESIGN TABLE CARD ── */}
       <div className="bg-white rounded-lg border border-slate-200 shadow-sm overflow-hidden">
         {filtered.length > 0 ? (
-          /* overflow-x-auto menjamin tabel aman di-scroll ke samping pada device mobile */
           <div className="overflow-x-auto w-full">
             <table className="w-full min-w-[950px] text-left border-collapse table-auto">
               <thead>
@@ -186,7 +185,6 @@ export default async function TransactionsPage({
             </table>
           </div>
         ) : (
-          /* ── FLAT EMPTY STATE (MODERNISED TO MATCH OTHERS) ── */
           <div className="text-center py-16 px-4 max-w-sm mx-auto">
             <div className="w-10 h-10 bg-slate-50 text-slate-400 rounded-lg flex items-center justify-center mx-auto mb-3 border border-slate-200 text-xl">
               📄

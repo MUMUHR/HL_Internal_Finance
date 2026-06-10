@@ -151,7 +151,7 @@ export default function TransactionForm({ customers, products, defaultCustomerId
     setLoading(true);
     const supabase = createClient();
 
-    // Build transaction payload
+
     const txPayload = {
       tanggal,
       nomor_bon: nomorBon.trim(),
@@ -180,7 +180,7 @@ export default function TransactionForm({ customers, products, defaultCustomerId
         return;
       }
       txId = existingTransaction.id;
-      // Delete old lines
+
       await supabase.from('transaction_lines').delete().eq('transaction_id', txId);
     } else {
       const { data: txData, error: txErr } = await supabase
@@ -196,7 +196,7 @@ export default function TransactionForm({ customers, products, defaultCustomerId
       txId = txData.id;
     }
 
-    // Insert line items
+
     const linesPayload = computedLines.map(cl => ({
       transaction_id: txId,
       product_id: cl.product.id,
@@ -233,7 +233,7 @@ export default function TransactionForm({ customers, products, defaultCustomerId
 
   const availableProducts = products.filter(p => {
     const usedIds = lines.map(l => l.product_id).filter(Boolean);
-    return true; // Allow same product in multiple lines
+    return true; 
   });
 
   return (

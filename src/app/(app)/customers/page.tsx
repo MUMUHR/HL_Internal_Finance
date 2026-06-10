@@ -64,7 +64,7 @@ export default async function CustomersPage() {
       {/* ── FLAT DESIGN TABLE CARD ── */}
       <div className="bg-white rounded-lg border border-slate-200 shadow-sm overflow-hidden">
         {customers && customers.length > 0 ? (
-          /* overflow-x-auto akan mendeteksi min-w pada table untuk trigger scroll horizontal di HP */
+
           <div className="overflow-x-auto w-full">
             <table className="w-full min-w-[850px] text-left border-collapse table-auto">
               <thead>

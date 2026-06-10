@@ -1,6 +1,6 @@
 // pdf.ts
 
-import { formatRupiah, formatDate, getMonthName } from './finance'; // Pastikan path ini sesuai
+import { formatRupiah, formatDate, getMonthName } from './finance';
 import type { CustomerPreviewPayload } from '@/types/preview';
 
 async function getJsPDF() {
@@ -194,7 +194,6 @@ export async function downloadSingleTransactionPDF(tx: any) {
 
   let nextY = addHeader(doc, `Detail Transaksi: ${tx.nomor_bon}`, `Pelanggan: ${tx.customer?.nama}`);
 
-  // Catatan: Untuk Single Bon, Informasi tetap diletakkan di atas sebelum line items.
   const metaRows: [string, string, [number, number, number]?][] = [
     ['Tanggal Bon', formatDate(tx.tanggal)],
     ['Status Transaksi', tx.status.toUpperCase(), tx.status === 'Lunas' ? SUCCESS_COLOR : WARNING_COLOR],

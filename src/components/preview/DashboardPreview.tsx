@@ -1,10 +1,3 @@
-/**
- * HL Internal Finance — Dashboard Preview
- * components/preview/DashboardPreview.tsx
- *
- * Render lembar cetak untuk reportType: 'dashboard'
- * Menampilkan tabel chart data bulanan di atas, disusul ringkasan KPI & distribusi segmen.
- */
 
 import { CheckCircle2 } from 'lucide-react';
 import { DashboardPreviewPayload } from '@/types/preview';

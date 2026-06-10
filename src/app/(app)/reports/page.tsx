@@ -2,10 +2,8 @@ import { createClient } from '@/lib/supabase/server';
 import ReportsClient from '@/components/ui/ReportsClient';
 
 export default async function ReportsPage() {
-  // Pemuatan client Supabase ter-otentikasi di sisi server
   const supabase = await createClient();
 
-  // Pengambilan data transaksi dan master pelanggan secara paralel
   const [{ data: transactions }, { data: customers }] = await Promise.all([
     supabase
       .from('transactions')
