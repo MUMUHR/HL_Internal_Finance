@@ -11,7 +11,7 @@ export default function TopNavbar({ onOpenSidebar }: TopNavbarProps) {
 
   return (
     <header className="h-16 flex-shrink-0 bg-white border-b border-slate-100 flex items-center px-4 sm:px-6 gap-3 sm:gap-4 sticky top-0 z-30">
-      <div className='absolute h-16 bg-blue-600 w-[91%]  rounded-br-3xl  left-0 '></div>
+      <div className='md:absolute h-16 md:bg-blue-600 md:w-[91%]  md:rounded-br-3xl  md:left-0 '></div>
       {/* Hamburger Menu Button (Mobile/Tablet Only) */}
       <button 
         onClick={onOpenSidebar}

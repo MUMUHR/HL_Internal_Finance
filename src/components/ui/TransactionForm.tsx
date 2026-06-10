@@ -126,7 +126,17 @@ export default function TransactionForm({ customers, products, defaultCustomerId
   }
 
   function updateLine(id: string, key: keyof LineItem, value: string | number | boolean) {
-    setLines(prev => prev.map(l => l.id === id ? { ...l, [key]: value } : l));
+    setLines(prev => prev.map(l => {
+      if (l.id !== id) return l;
+      if (key === 'quantity') {
+        if (typeof value === 'string') {
+          const quantity = parseInt(value, 10);
+          return { ...l, quantity: Number.isNaN(quantity) ? 0 : quantity };
+        }
+        return { ...l, quantity: typeof value === 'number' ? value : l.quantity };
+      }
+      return { ...l, [key]: value };
+    }));
   }
 
   function handleOngkirChange(val: string) {
@@ -410,8 +420,8 @@ export default function TransactionForm({ customers, products, defaultCustomerId
                       type="number"
                       min={1}
                       className="mt-2 w-full rounded-lg border border-[#dbe4f0] bg-white px-4 py-3 text-sm text-slate-900 text-center outline-none focus:border-[#2563eb] focus:ring-4 focus:ring-blue-100/60 transition"
-                      value={line.quantity}
-                      onChange={e => updateLine(line.id, 'quantity', Math.max(1, parseInt(e.target.value) || 1))}
+                      value={line.quantity || ''}
+                      onChange={e => updateLine(line.id, 'quantity', e.target.value)}
                       required
                     />
                   </div>

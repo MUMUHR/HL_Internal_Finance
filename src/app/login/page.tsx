@@ -21,12 +21,7 @@ export default function LoginPage() {
     try {
       const supabase = createClient();
       const { error } = await supabase.auth.signInWithPassword({ email, password });
-
-      if (error) {
-        setError('Email atau password salah. Silakan coba lagi.');
-        setLoading(false);
-        return;
-      }
+ 
 
       router.push('/dashboard');
 
@@ -97,9 +92,9 @@ export default function LoginPage() {
                 id="showPassword"
                 checked={showPassword}
                 onChange={() => setShowPassword(prev => !prev)}
-                className="h-4 w-4 rounded border border-slate-300 text-blue-600 focus:ring-blue-500"
+                className="h-4 w-4 rounded border border-slate-300 text-blue-600 focus:ring-blue-500 cursor-pointer"
               />
-              <label htmlFor="showPassword" className="text-xs text-slate-600 cursor-pointer">
+              <label htmlFor="showPassword" className="text-sm sm:text-xs text-slate-600 cursor-pointer font-medium">
                 Show Password
               </label>
             </div>

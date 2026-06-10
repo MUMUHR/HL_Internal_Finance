@@ -5,7 +5,25 @@ import dashboard from '@/public/img/dashboard_hl.png';
 
 export default function BrandPanel() {
   return (
-    <div className="hidden lg:flex lg:w-1/2 bg-gradient-to-br from-[#4a6cf7] to-[#2c4fe0] relative flex-col justify-center p-12 overflow-hidden">
+    <>
+      {/* Mobile/Tablet Version */}
+      <div className=" lg:hidden w-full bg-gradient-to-br from-[#4a6cf7] to-[#2c4fe0] p-6 sm:p-8 flex flex-col justify-center items-center text-center">
+        <div className="flex items-center justify-center w-8 h-8 rounded bg-white text-blue-600 mb-4 shadow-sm">
+          <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+            <polyline points="23 6 13.5 15.5 8.5 10.5 1 18"></polyline>
+            <polyline points="17 6 23 6 23 12"></polyline>
+          </svg>
+        </div>
+        <h1 className="text-2xl sm:text-3xl font-medium text-white leading-tight mb-3 tracking-wide">
+          HL Internal Finance
+        </h1>
+        <p className="text-blue-100 text-xs sm:text-sm font-light max-w-xs leading-relaxed">
+          Manage customers, transactions, and reports with real-time insights to grow your business.
+        </p>
+      </div>
+
+      {/* Desktop Version */}
+      <div className="hidden lg:flex lg:w-1/2 bg-gradient-to-br from-[#4a6cf7] to-[#2c4fe0] relative flex-col justify-center p-12 overflow-hidden">
       
       
       <div className="absolute top-0 left-0 w-full h-full pointer-events-none overflow-hidden">
@@ -17,13 +35,14 @@ export default function BrandPanel() {
         
         <div className="flex items-center justify-center w-10 h-10 rounded bg-white text-blue-600 mb-12 shadow-sm">
           <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-            <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
+            <polyline points="23 6 13.5 15.5 8.5 10.5 1 18"></polyline>
+            <polyline points="17 6 23 6 23 12"></polyline>
           </svg>
         </div>
 
         {/* Copy */}
         <h1 className="text-[2.5rem] font-medium text-white leading-tight mb-4 tracking-wide">
-          Smart Finance Control
+          HL Internal Finance
         </h1>
         <p className="text-blue-100 text-sm font-light max-w-xs leading-relaxed mb-12">
           Manage customers, transactions, and reports with real-time insights to grow your business.
@@ -57,5 +76,6 @@ export default function BrandPanel() {
         </div>
       </div>
     </div>
+    </>
   );
 }
