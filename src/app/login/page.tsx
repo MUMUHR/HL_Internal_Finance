@@ -18,20 +18,22 @@ export default function LoginPage() {
     setLoading(true);
     setError('');
 
-    const supabase = createClient();
-    const { error } = await supabase.auth.signInWithPassword({ email, password });
+    try {
+      const supabase = createClient();
+      const { error } = await supabase.auth.signInWithPassword({ email, password });
 
-    if (error) {
-      setError('Email atau password salah. Silakan coba lagi.');
-      setLoading(false);
-      return;
-    }
+      if (error) {
+        setError('Email atau password salah. Silakan coba lagi.');
+        setLoading(false);
+        return;
+      }
 
-    setTimeout(() => {
-      setLoading(false);
       router.push('/dashboard');
-    }, 1500);
-    router.refresh();
+
+    } catch (err) {
+      setError('Terjadi kesalahan jaringan. Silakan coba lagi.');
+      setLoading(false);
+    }
   }
   return (
     <div className="min-h-screen flex flex-col lg:flex-row bg-white font-sans">
