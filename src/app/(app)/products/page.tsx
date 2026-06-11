@@ -4,13 +4,29 @@ import Link from 'next/link';
 import { Package, Plus, Layers } from 'lucide-react';
 import ProductActions from '@/components/ui/ProductActions';
 
-export default async function ProductsPage() {
+export default async function ProductsPage({
+  searchParams,
+}: {
+  searchParams: Promise<{
+    q?: string;
+  }>;
+}) {
+  const params = await searchParams;
+  const q = params.q ?? '';
+
   const supabase = await createClient();
-  const { data: products } = await supabase
+
+  let query = supabase
     .from('products')
     .select('*')
     .eq('is_deleted', false)
     .order('nama');
+
+  if (q) {
+    query = query.ilike('nama', `%${q}%`);
+  }
+
+  const { data: products } = await query;
 
   const totalProducts = products?.length ?? 0;
 
@@ -50,6 +66,30 @@ export default async function ProductsPage() {
           Harga ditampilkan dalam IDR, tanpa pajak
         </span>
       </div>
+
+      <form className="flex flex-col sm:flex-row gap-3 items-stretch sm:items-center flex-wrap mt-3" method="GET">
+        <input
+          type="text"
+          name="q"
+          defaultValue={q}
+          className="input-field w-full sm:w-64"
+          placeholder="Cari nama produk..."
+        />
+
+        <button
+          type="submit"
+          className="btn-secondary w-full sm:w-auto px-5 py-2 justify-center text-center font-semibold"
+        >
+          Cari
+        </button>
+
+        <Link
+          href="/products"
+          className="btn-secondary w-full sm:w-auto px-5 py-2 justify-center text-center font-semibold"
+        >
+          Refresh
+        </Link>
+      </form>
 
       {/* ── FLAT DESIGN TABLE CARD ── */}
       <div className="bg-white rounded-lg border border-slate-200 shadow-sm overflow-hidden">

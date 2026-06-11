@@ -11,14 +11,29 @@ function getInitialName(name: string) {
   return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
 }
 
-export default async function CustomersPage() {
+export default async function CustomersPage({
+  searchParams,
+}: {
+  searchParams: Promise<{
+    q?: string;
+  }>;
+}) {
+  const params = await searchParams;
+  const q = params.q ?? '';
+
   const supabase = await createClient();
 
-  const { data: customers } = await supabase
+  let query = supabase
     .from('customers')
     .select('*')
     .eq('is_deleted', false)
     .order('nama');
+
+  if (q) {
+    query = query.ilike('nama', `%${q}%`);
+  }
+
+  const { data: customers } = await query;
 
   const totalCustomers = customers?.length ?? 0;
 
@@ -60,6 +75,30 @@ export default async function CustomersPage() {
           Mata Uang Basis: IDR (Cash Basis)
         </span>
       </div>
+
+      <form className="flex flex-col sm:flex-row gap-3 items-stretch sm:items-center flex-wrap mt-3" method="GET">
+        <input
+          type="text"
+          name="q"
+          defaultValue={q}
+          className="input-field w-full sm:w-64"
+          placeholder="Cari nama pelanggan..."
+        />
+
+        <button
+          type="submit"
+          className="btn-secondary w-full sm:w-auto px-5 py-2 justify-center text-center font-semibold"
+        >
+          Cari
+        </button>
+
+        <Link
+          href="/customers"
+          className="btn-secondary w-full sm:w-auto px-5 py-2 justify-center text-center font-semibold"
+        >
+          Refresh
+        </Link>
+      </form>
 
       {/* ── FLAT DESIGN TABLE CARD ── */}
       <div className="bg-white rounded-lg border border-slate-200 shadow-sm overflow-hidden">

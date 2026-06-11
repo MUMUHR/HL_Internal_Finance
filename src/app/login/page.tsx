@@ -1,4 +1,3 @@
-
 'use client';
 import { useState } from 'react';
 import { createClient } from '@/lib/supabase/client';
@@ -21,7 +20,12 @@ export default function LoginPage() {
     try {
       const supabase = createClient();
       const { error } = await supabase.auth.signInWithPassword({ email, password });
- 
+      
+      if (error) {
+        setError('Kredensial tidak valid. Silakan periksa kembali email dan password Anda.');
+        setLoading(false);
+        return;
+      }
 
       router.push('/dashboard');
 
@@ -30,17 +34,19 @@ export default function LoginPage() {
       setLoading(false);
     }
   }
+
   return (
     <div className="min-h-screen flex flex-col lg:flex-row bg-white font-sans">
 
       <BrandPanel />
 
-
       <div className="flex-1 flex items-center justify-center p-6 sm:p-12 lg:p-8">
         <div className="w-full max-w-[400px] bg-white">
 
           <div className="mb-10">
-            <h2 className="text-2xl font-normal text-slate-800 mb-2">Login</h2>
+            {/* Memperbaiki typo dan menyesuaikan scope sesuai dokumen */}
+            <h2 className="text-2xl font-normal text-slate-800 mb-2">Masuk ke Dashboard</h2>
+            <p className='text-sm font-normal text-slate-800'>HL Sales &amp; Receivables — sistem internal manajemen pelanggan, produk, transaksi, dan piutang.</p>
           </div>
 
           {error && (
@@ -54,12 +60,12 @@ export default function LoginPage() {
             {/* Email */}
             <div>
               <label htmlFor="email" className="block text-xs font-medium text-slate-500 mb-1.5">
-                Email address
+                Alamat Email
               </label>
               <input
                 id="email"
                 type="email"
-                placeholder="name@mail.com"
+                placeholder="nama@email.com"
                 value={email}
                 onChange={e => setEmail(e.target.value)}
                 required
@@ -70,7 +76,7 @@ export default function LoginPage() {
             {/* Password */}
             <div>
               <label htmlFor="password" className="block text-xs font-medium text-slate-500 mb-1.5">
-                Password
+                Kata Sandi
               </label>
               <div className="relative flex items-center">
                 <input
@@ -95,7 +101,7 @@ export default function LoginPage() {
                 className="h-4 w-4 rounded border border-slate-300 text-blue-600 focus:ring-blue-500 cursor-pointer"
               />
               <label htmlFor="showPassword" className="text-sm sm:text-xs text-slate-600 cursor-pointer font-medium">
-                Show Password
+                Tampilkan Kata Sandi
               </label>
             </div>
 
@@ -105,10 +111,9 @@ export default function LoginPage() {
               disabled={loading}
               className="w-full h-11 rounded-md bg-[#3b66f5] hover:bg-[#2c4fe0] text-white text-sm font-medium transition-colors disabled:opacity-70 mt-2 flex justify-center items-center gap-2"
             >
-              {loading ? 'Logging in...' : 'Login'}
+              {loading ? 'Sedang masuk...' : 'Masuk'}
             </button>
           </form>
-
 
         </div>
       </div>

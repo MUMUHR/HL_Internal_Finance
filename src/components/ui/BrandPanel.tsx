@@ -1,6 +1,4 @@
-
 import Image from 'next/image';
-
 import dashboard from '@/public/img/dashboard_hl.png';
 
 export default function BrandPanel() {
@@ -15,16 +13,15 @@ export default function BrandPanel() {
           </svg>
         </div>
         <h1 className="text-2xl sm:text-3xl font-medium text-white leading-tight mb-3 tracking-wide">
-          HL Internal Finance
+          HL Sales &amp; Receivables
         </h1>
         <p className="text-blue-100 text-xs sm:text-sm font-light max-w-xs leading-relaxed">
-          Manage customers, transactions, and reports with real-time insights to grow your business.
+          Sistem internal untuk manajemen pelanggan, produk, transaksi (bon), piutang, bonus, dan pelaporan bisnis HL.
         </p>
       </div>
 
       {/* Desktop Version */}
       <div className="hidden lg:flex lg:w-1/2 bg-gradient-to-br from-[#4a6cf7] to-[#2c4fe0] relative flex-col justify-center p-12 overflow-hidden">
-      
       
       <div className="absolute top-0 left-0 w-full h-full pointer-events-none overflow-hidden">
         <div className="absolute top-[-20%] right-[-10%] w-[70%] h-[70%] bg-white/10 rotate-12 skew-x-12 transform" />
@@ -42,10 +39,10 @@ export default function BrandPanel() {
 
         {/* Copy */}
         <h1 className="text-[2.5rem] font-medium text-white leading-tight mb-4 tracking-wide">
-          HL Internal Finance
+          HL Sales &amp; Receivables
         </h1>
         <p className="text-blue-100 text-sm font-light max-w-xs leading-relaxed mb-12">
-          Manage customers, transactions, and reports with real-time insights to grow your business.
+          Sistem manajemen internal pengguna tunggal untuk mencatat transaksi penjualan, melacak piutang, serta menghitung bonus pelanggan secara akurat.
         </p>
 
         {/* Mockup Preview Area */}
@@ -60,7 +57,6 @@ export default function BrandPanel() {
           <div className="absolute bottom-10 -left-6 z-20 w-8 h-8 rounded-full border-2 border-[#4a6cf7] bg-gray-200 overflow-hidden shadow-lg">
              <img src="https://i.pravatar.cc/100?img=11" alt="Avatar" className="w-full h-full object-cover" />
           </div>
-
 
           <div className="w-[54rem] rounded-tl-lg rounded-tr-xl overflow-hidden shadow-2xl h-[26rem] relative top-24 left-32 bg-slate-50">
             <Image 

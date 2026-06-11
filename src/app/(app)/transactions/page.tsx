@@ -44,6 +44,8 @@ export default async function TransactionsPage({
       );
     }) ?? [];
 
+    
+
   return (
     <div className="space-y-6 animate-in fade-in duration-200 max-w-7xl mx-auto px-4 sm:px-0">
       
@@ -94,6 +96,12 @@ export default async function TransactionsPage({
         >
           Cari
         </button>
+        <Link
+          href="/transactions"
+          className="btn-secondary w-full sm:w-auto px-5 py-2 justify-center text-center font-semibold"
+        >
+          Refresh
+        </Link>
       </form>
 
       {/* ── FLAT DESIGN TABLE CARD ── */}
