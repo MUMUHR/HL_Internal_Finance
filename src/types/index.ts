@@ -56,6 +56,7 @@ export interface Transaction {
   omzet_lm: number;
   omzet_br: number;
   is_deleted: boolean;
+  archived_at: string | null;
   created_at: string;
   updated_at: string;
   customer?: Customer;
@@ -102,6 +103,16 @@ export interface BonusInfo {
   bonuses_available: number;
 }
 
+/** Bonus liability per customer */
+export interface BonusLiability {
+  customer_id: string;
+  customer_nama: string;
+  bonus_threshold: number;
+  bonuses_granted: number;
+  accumulated_omzet: number;
+  bonuses_available: number;
+}
+
 export interface ReportData {
   total_omzet_lunas: number;
   total_laba_lunas: number;
@@ -109,4 +120,26 @@ export interface ReportData {
   total_paid: number;
   total_omzet_lm: number;
   total_omzet_br: number;
+}
+
+/** Dashboard KPI summary */
+export interface DashboardKPI {
+  totalPiutang: number;
+  totalPaid: number;
+  totalOmzet: number;
+  totalLaba: number;
+  totalBonusLiabilities: number;
+  totalBonusesAvailable: number;
+}
+
+/** Recent transaction row for dashboard */
+export interface RecentTransactionRow {
+  id: string;
+  nomor_bon: string;
+  tanggal: string;
+  status: TransactionStatus;
+  omzet_total: number;
+  ongkir: number;
+  is_bonus: boolean;
+  customers: { nama: string } | null;
 }

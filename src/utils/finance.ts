@@ -1,7 +1,7 @@
+// Finance.ts
 
 /**
  * Cascading discount: B × (1 - d1/100) × (1 - d2/100) × … × (1 - dn/100)
- *
  */
 export function calcDiscountedUnitPrice(basePrice: number, discountSteps: number[]): number {
   if (discountSteps.length === 0) return basePrice;
@@ -35,12 +35,27 @@ export function calcTransactionLaba(lineLabaList: number[]): number {
 }
 
 /**
- * Bonus accumulator = Σ omzet where status = Lunas (per customer)
+ * Bonus accumulator = Σ omzet where status = Lunas (per customer, ALL TIME, no expiry)
  * Bonuses available = floor(accumulator / threshold) - bonuses_granted
+ * Per client clarification: "No expiration. Customers may accumulate bonus indefinitely."
  */
 export function calcBonusesAvailable(accumulatedOmzet: number, threshold: number, bonusesGranted: number): number {
   if (threshold <= 0) return 0;
-  return Math.floor(accumulatedOmzet / threshold) - bonusesGranted;
+  return Math.max(0, Math.floor(accumulatedOmzet / threshold) - bonusesGranted);
+}
+
+/**
+ * Shared safe number conversion utility.
+ * Converts unknown values to a safe finite number, defaulting to 0.
+ * Eliminates duplicate safeNum definitions across components.
+ */
+export function safeNum(value: unknown): number {
+  if (typeof value === 'number' && !isNaN(value) && isFinite(value)) return value;
+  if (typeof value === 'string') {
+    const parsed = Number(value);
+    if (!isNaN(parsed) && isFinite(parsed)) return parsed;
+  }
+  return 0;
 }
 
 /** Format IDR currency */
@@ -108,6 +123,16 @@ export function formatDate(dateStr: string): string {
 /** Today's date as YYYY-MM-DD */
 export function todayISO(): string {
   const now = new Date();
+  const y = now.getFullYear();
+  const m = String(now.getMonth() + 1).padStart(2, '0');
+  const d = String(now.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+}
+
+/** ISO date string for 5 years ago (for data retention queries) */
+export function fiveYearsAgoISO(): string {
+  const now = new Date();
+  now.setFullYear(now.getFullYear() - 5);
   const y = now.getFullYear();
   const m = String(now.getMonth() + 1).padStart(2, '0');
   const d = String(now.getDate()).padStart(2, '0');

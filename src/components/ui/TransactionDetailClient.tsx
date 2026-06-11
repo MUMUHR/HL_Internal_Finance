@@ -1,3 +1,5 @@
+// src/components/ui/TransactionDetailClient.tsx
+
 'use client';
 
 import { useState } from 'react';

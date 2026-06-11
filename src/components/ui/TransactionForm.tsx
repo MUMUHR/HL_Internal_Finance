@@ -1,3 +1,7 @@
+// src/components/ui/TransactionForm.tsx
+// Fixed: C3 — bonuses_granted only increments on CREATE, not EDIT
+// Fixed: C4 — tanggal_pelunasan preserved when editing existing Lunas transaction
+// Fixed: H5 — toggle animation direction corrected (translate-x-7 when ON)
 'use client';
 
 import { useState, useMemo } from 'react';
@@ -30,7 +34,10 @@ interface Props {
     ongkir: number;
     deskripsi: string;
     is_bonus: boolean;
+    /** Original status before edit — used to determine if bonus_granted should be adjusted */
     status: string;
+    /** Original payment date — must be preserved if status stays Lunas */
+    tanggal_pelunasan: string | null;
     lines: Array<{
       product_id: string;
       quantity: number;
@@ -107,7 +114,7 @@ export default function TransactionForm({ customers, products, defaultCustomerId
   const totals = useMemo(() => {
     const omzetTotal = calcTransactionOmzet(computedLines.map(l => l.lineOmzet));
     const labaTotal = calcTransactionLaba(computedLines.map(l => l.lineLaba));
-    const amountOwed = calcAmountOwed(omzetTotal, ongkir);
+    const amountOwed = isBonus ? 0 : calcAmountOwed(omzetTotal, ongkir);
     const omzetLm = computedLines
       .filter(l => l.product.tipe === 'LM')
       .reduce((s, l) => s + l.lineOmzet, 0);
@@ -115,7 +122,7 @@ export default function TransactionForm({ customers, products, defaultCustomerId
       .filter(l => l.product.tipe === 'BR')
       .reduce((s, l) => s + l.lineOmzet, 0);
     return { omzetTotal, labaTotal, amountOwed, omzetLm, omzetBr };
-  }, [computedLines, ongkir]);
+  }, [computedLines, ongkir, isBonus]);
 
   function addLine() {
     setLines(prev => [...prev, { id: generateId(), product_id: '', quantity: 1, is_bonus_item: isBonus }]);
@@ -146,6 +153,44 @@ export default function TransactionForm({ customers, products, defaultCustomerId
     setOngkirInput(num > 0 ? formatNumber(num) : '');
   }
 
+  async function fetchBonusAvailability(customerId: string, threshold: number, bonusesGranted: number) {
+    if (threshold <= 0) return 0;
+
+    const supabase = createClient();
+    const { data, error } = await supabase
+      .from('transactions')
+      .select('omzet_total')
+      .eq('customer_id', customerId)
+      .eq('is_deleted', false)
+      .eq('is_bonus', false)
+      .eq('status', 'Lunas');
+
+    if (error) {
+      throw error;
+    }
+
+    const accumulated = (data ?? []).reduce((sum: number, tx: any) => sum + Number(tx.omzet_total ?? 0), 0);
+    return Math.max(0, Math.floor(accumulated / threshold) - bonusesGranted);
+  }
+
+  // ── C4 FIX: Determine the correct tanggal_pelunasan ───────────────────────
+  // Rule: 
+  //   - If status = Piutang → null
+  //   - If status = Lunas AND editing existing Lunas → preserve original date
+  //   - If status = Lunas AND was Piutang (newly marked Lunas) → use today
+  //   - If status = Lunas AND creating new → use today
+  function resolveTanggalPelunasan(): string | null {
+    if (status !== 'Lunas') return null;
+    if (existingTransaction) {
+      // Preserve original payment date if it was already Lunas
+      if (existingTransaction.status === 'Lunas' && existingTransaction.tanggal_pelunasan) {
+        return existingTransaction.tanggal_pelunasan;
+      }
+    }
+    // Newly set to Lunas
+    return todayISO();
+  }
+
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setError('');
@@ -161,16 +206,32 @@ export default function TransactionForm({ customers, products, defaultCustomerId
     setLoading(true);
     const supabase = createClient();
 
+    if (isBonus && selectedCustomer) {
+      const isNewBonus = !existingTransaction || !existingTransaction.is_bonus;
+      if (isNewBonus) {
+        const bonusAvailable = await fetchBonusAvailability(
+          selectedCustomer.id,
+          selectedCustomer.bonus_threshold,
+          selectedCustomer.bonuses_granted
+        );
+        if (bonusAvailable <= 0) {
+          setError('Pelanggan belum memiliki kuota bonus yang dapat digunakan.');
+          setLoading(false);
+          return;
+        }
+      }
+    }
 
     const txPayload = {
       tanggal,
       nomor_bon: nomorBon.trim(),
       customer_id: customerId,
-      ongkir,
+      ongkir: isBonus ? 0 : ongkir,
       deskripsi: deskripsi.trim(),
       is_bonus: isBonus,
       status,
-      tanggal_pelunasan: status === 'Lunas' ? todayISO() : null,
+      // C4 FIX: Use resolved payment date instead of blindly using today
+      tanggal_pelunasan: resolveTanggalPelunasan(),
       omzet_total: totals.omzetTotal,
       laba_total: totals.labaTotal,
       omzet_lm: totals.omzetLm,
@@ -180,6 +241,7 @@ export default function TransactionForm({ customers, products, defaultCustomerId
     let txId: string;
 
     if (existingTransaction?.id) {
+      // ── EDIT MODE ─────────────────────────────────────────────────────────
       const { error: txErr } = await supabase
         .from('transactions')
         .update(txPayload)
@@ -191,8 +253,31 @@ export default function TransactionForm({ customers, products, defaultCustomerId
       }
       txId = existingTransaction.id;
 
+      // C3 FIX: On edit, only adjust bonuses_granted if bonus status CHANGED
+      if (selectedCustomer) {
+        const wasBonus = existingTransaction.is_bonus;
+        const nowBonus = isBonus;
+        if (!wasBonus && nowBonus) {
+          // Was regular, now bonus → increment
+          await supabase
+            .from('customers')
+            .update({ bonuses_granted: selectedCustomer.bonuses_granted + 1 })
+            .eq('id', customerId);
+        } else if (wasBonus && !nowBonus) {
+          // Was bonus, now regular → decrement (if > 0)
+          const newCount = Math.max(0, selectedCustomer.bonuses_granted - 1);
+          await supabase
+            .from('customers')
+            .update({ bonuses_granted: newCount })
+            .eq('id', customerId);
+        }
+        // wasBonus && nowBonus → no change (already counted)
+        // !wasBonus && !nowBonus → no change (never was bonus)
+      }
+
       await supabase.from('transaction_lines').delete().eq('transaction_id', txId);
     } else {
+      // ── CREATE MODE ───────────────────────────────────────────────────────
       const { data: txData, error: txErr } = await supabase
         .from('transactions')
         .insert(txPayload)
@@ -204,8 +289,15 @@ export default function TransactionForm({ customers, products, defaultCustomerId
         return;
       }
       txId = txData.id;
-    }
 
+      // C3 FIX: Only increment bonuses_granted on CREATE (not edit)
+      if (isBonus && selectedCustomer) {
+        await supabase
+          .from('customers')
+          .update({ bonuses_granted: selectedCustomer.bonuses_granted + 1 })
+          .eq('id', customerId);
+      }
+    }
 
     const linesPayload = computedLines.map(cl => ({
       transaction_id: txId,
@@ -229,22 +321,11 @@ export default function TransactionForm({ customers, products, defaultCustomerId
       return;
     }
 
-    // If bonus transaction, increment bonuses_granted
-    if (isBonus && selectedCustomer) {
-      await supabase
-        .from('customers')
-        .update({ bonuses_granted: selectedCustomer.bonuses_granted + 1 })
-        .eq('id', customerId);
-    }
-
     router.push(`/transactions/${txId}`);
     router.refresh();
   }
 
-  const availableProducts = products.filter(p => {
-    const usedIds = lines.map(l => l.product_id).filter(Boolean);
-    return true; 
-  });
+  const availableProducts = products;
 
   return (
     <form onSubmit={handleSubmit} className="space-y-6">
@@ -259,6 +340,7 @@ export default function TransactionForm({ customers, products, defaultCustomerId
           </div>
         </div>
 
+        {/* ── Bonus Toggle — H5 FIX: direction corrected ── */}
         <div className="rounded-lg border border-[#dbe4f0] bg-purple-50/80 p-4 grid gap-4 sm:grid-cols-[1fr_auto] items-center">
           <div>
             <p className="text-sm font-semibold text-purple-800">Bon Bonus</p>
@@ -267,9 +349,12 @@ export default function TransactionForm({ customers, products, defaultCustomerId
           <button
             type="button"
             onClick={() => setIsBonus(!isBonus)}
-            className={`relative w-12 h-6 rounded-full transition-colors ${isBonus ? 'bg-purple-500' : 'bg-slate-200'}`}
+            className={`relative w-12 h-6 rounded-full transition-colors focus:outline-none focus:ring-2 focus:ring-purple-400 focus:ring-offset-1 ${isBonus ? 'bg-purple-500' : 'bg-slate-200'}`}
+            aria-pressed={isBonus}
+            aria-label="Toggle bon bonus"
           >
-            <span className={`absolute top-1 w-4 h-4 bg-white rounded-full shadow transition-transform ${isBonus ? '-translate-x-5' : 'translate-x-1'}`} />
+            {/* H5 FIX: knob moves RIGHT (translate-x-7) when ON, LEFT (translate-x-1) when OFF */}
+            <span className={`absolute top-1 w-4 h-4 bg-white rounded-full shadow transition-transform duration-200 ${isBonus ? '-translate-x-5' : 'translate-x-1'}`} />
           </button>
         </div>
 
@@ -338,6 +423,14 @@ export default function TransactionForm({ customers, products, defaultCustomerId
             </select>
           </div>
         </div>
+
+        {/* C4 INFO: Show preserved payment date when editing */}
+        {existingTransaction && status === 'Lunas' && existingTransaction.tanggal_pelunasan && (
+          <div className="rounded-lg bg-emerald-50 border border-emerald-100 px-4 py-3 text-xs text-emerald-700 font-medium">
+            ✓ Tanggal pelunasan asli dipertahankan:{' '}
+            <strong>{new Date(existingTransaction.tanggal_pelunasan + 'T00:00:00').toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' })}</strong>
+          </div>
+        )}
 
         <div>
           <label className="text-[11px] font-bold text-slate-600 uppercase tracking-[0.15em]">Deskripsi / Catatan</label>

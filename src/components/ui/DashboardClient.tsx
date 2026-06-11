@@ -1,18 +1,20 @@
-// DashboardClient.tsx
+// src/components/ui/DashboardClient.tsx
+// Fixed: Proper types replacing any[], bonus liability KPI card added
 
 'use client';
 import { useState } from 'react';
-import { useRouter } from 'next/navigation'; // 👈 Impor Router
+import { useRouter } from 'next/navigation';
 import {
   AreaChart, Area, BarChart, Bar, PieChart, Pie, Cell,
   XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer
 } from 'recharts';
 import {
   TrendingUp, Wallet, ReceiptText, Clock, FileText,
-  Download, Calendar, ArrowUpRight
+  Download, Calendar, ArrowUpRight, Gift
 } from 'lucide-react';
 import Link from 'next/link';
 import { DashboardPreviewPayload } from '@/types/preview';
+import type { DashboardKPI, RecentTransactionRow } from '@/types';
 
 // ── Helpers ──────────────────────────────────────────────────────────────────
 
@@ -52,28 +54,41 @@ const formatAxis = (v: number) => {
   return `${v}`;
 };
 
-interface Props {
-  kpi: { totalPiutang: number; totalPaid: number; totalOmzet: number; totalLaba: number };
-  chartData: {
-    month: string;
-    omzet: number;
-    lm: number;
-    br: number;
-    laba: number;
-    piutang: number;
-    paid: number;
-  }[];
-  pieData: { lunas: number; piutang: number };
-  counts: { customers: number; products: number };
-  recentTransactions: any[];
+interface BonusLiabilityRow {
+  customer_id: string;
+  customer_nama: string;
+  bonuses_available: number;
+  bonus_threshold: number;
+  accumulated_omzet: number;
+  bonuses_granted: number;
 }
 
-function ChartTooltip({ active, payload, label }: any) {
+interface ChartMonth {
+  key: string;
+  month: string;
+  omzet: number;
+  lm: number;
+  br: number;
+  laba: number;
+  piutang: number;
+  paid: number;
+}
+
+interface Props {
+  kpi: DashboardKPI;
+  chartData: ChartMonth[];
+  pieData: { lunas: number; piutang: number };
+  counts: { customers: number; products: number };
+  recentTransactions: RecentTransactionRow[];
+  bonusLiabilities: BonusLiabilityRow[];
+}
+
+function ChartTooltip({ active, payload, label }: { active?: boolean; payload?: Array<{ name: string; color: string; value: number }>; label?: string }) {
   if (!active || !payload?.length) return null;
   return (
     <div className="bg-white border border-[#dbe4f0] rounded-lg p-3 shadow-md text-xs">
       <p className="font-bold text-[#172033] mb-1.5">{label}</p>
-      {payload.map((p: any) => (
+      {payload.map((p) => (
         <p key={p.name} style={{ color: p.color }} className="font-semibold">
           {p.name}: {formatFullRupiah(p.value)}
         </p>
@@ -82,9 +97,10 @@ function ChartTooltip({ active, payload, label }: any) {
   );
 }
 
-export default function DashboardClient({ kpi, chartData, pieData, counts, recentTransactions }: Props) {
-  const { totalPiutang, totalPaid, totalOmzet, totalLaba } = kpi;
+export default function DashboardClient({ kpi, chartData, pieData, counts, recentTransactions, bonusLiabilities }: Props) {
+  const { totalPiutang, totalPaid, totalOmzet, totalLaba, totalBonusLiabilities, totalBonusesAvailable } = kpi;
   const router = useRouter();
+  const [showBonusPanel, setShowBonusPanel] = useState(false);
 
   const kpiCards = [
     {
@@ -123,6 +139,15 @@ export default function DashboardClient({ kpi, chartData, pieData, counts, recen
       iconColor: 'text-violet-600',
       iconBg: 'bg-violet-50',
     },
+    {
+      label: 'Liabilitas Bonus',
+      value: formatFullRupiah(totalBonusLiabilities),
+      short: `${totalBonusesAvailable} bonus`,
+      sub: `${totalBonusesAvailable} bonus belum dicairkan`,
+      icon: Gift,
+      iconColor: 'text-purple-600',
+      iconBg: 'bg-purple-50',
+    },
   ];
 
   const pieColors = ['#16a34a', '#fb923c'];
@@ -139,12 +164,12 @@ export default function DashboardClient({ kpi, chartData, pieData, counts, recen
     year: 'numeric'
   });
 
-  // ── Alur Transit Data ke Halaman Preview universal ──
+  // ── Transit Data ke Preview PDF ──────────────────────────────────────────
   const handleNavigasiKePreview = () => {
-    function safeNum(v: unknown): number {
+    const safeN = (v: unknown): number => {
       if (typeof v === 'number' && !isNaN(v) && isFinite(v)) return v;
       return 0;
-    }
+    };
 
     const transitPayload: DashboardPreviewPayload = {
       reportType: 'dashboard',
@@ -152,36 +177,35 @@ export default function DashboardClient({ kpi, chartData, pieData, counts, recen
       subtitle: 'Executive Dashboard Analytics Report',
       todayStr: today,
       summary: {
-        omzetLunas: safeNum(totalOmzet),
-        labaLunas: safeNum(totalLaba),
-        piutangOutstanding: safeNum(totalPiutang),
-        totalPaid: safeNum(totalPaid),
-        omzetLm: chartData.reduce((a, b) => a + safeNum(b.lm), 0),
-        omzetBr: chartData.reduce((a, b) => a + safeNum(b.br), 0),
+        omzetLunas: safeN(totalOmzet),
+        labaLunas: safeN(totalLaba),
+        piutangOutstanding: safeN(totalPiutang),
+        totalPaid: safeN(totalPaid),
+        omzetLm: chartData.reduce((a, b) => a + safeN(b.lm), 0),
+        omzetBr: chartData.reduce((a, b) => a + safeN(b.br), 0),
       },
       counts: {
-        customers: safeNum(counts.customers),
-        products: safeNum(counts.products),
+        customers: safeN(counts.customers),
+        products: safeN(counts.products),
       },
       pieData: {
-        lunas: safeNum(pieData.lunas),
-        piutang: safeNum(pieData.piutang),
+        lunas: safeN(pieData.lunas),
+        piutang: safeN(pieData.piutang),
       },
       details: chartData.map(d => ({
         month: d.month,
-        omzet: safeNum(d.omzet),
-        omzetLm: safeNum(d.lm),
-        omzetBr: safeNum(d.br),
-        laba: safeNum(d.laba),
-        piutang: safeNum(d.piutang),
-        paid: safeNum(d.paid),
+        omzet: safeN(d.omzet),
+        omzetLm: safeN(d.lm),
+        omzetBr: safeN(d.br),
+        laba: safeN(d.laba),
+        piutang: safeN(d.piutang),
+        paid: safeN(d.paid),
       }))
     };
 
     sessionStorage.setItem('hl_finance_transit_report', JSON.stringify(transitPayload));
     router.push('/preview');
   };
-
 
   return (
     <div className="space-y-6 pb-10 max-w-7xl mx-auto">
@@ -199,7 +223,7 @@ export default function DashboardClient({ kpi, chartData, pieData, counts, recen
             <span>{today}</span>
           </div>
           <button
-            onClick={handleNavigasiKePreview} // 👈 Diarahkan langsung ke fungsi redirect baru
+            onClick={handleNavigasiKePreview}
             className="flex items-center gap-2 text-xs md:text-sm font-bold text-white bg-[#2563eb] hover:bg-[#1d4ed8] px-4 py-2 rounded-lg shadow-sm transition-colors"
           >
             <Download className="w-4 h-4" />
@@ -208,16 +232,31 @@ export default function DashboardClient({ kpi, chartData, pieData, counts, recen
         </div>
       </div>
 
-      {/* KPI Grid */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 md:gap-5">
+      {/* KPI Grid — 5 cards */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4 md:gap-5">
         {kpiCards.map(card => {
           const Icon = card.icon;
+          const isBonus = card.label === 'Liabilitas Bonus';
           return (
-            <div key={card.label} className="bg-white rounded-lg p-5 shadow-sm border border-[#dbe4f0] flex flex-col justify-between">
+            <div
+              key={card.label}
+              className={`bg-white rounded-lg p-5 shadow-sm border flex flex-col justify-between cursor-pointer transition-all ${
+                isBonus
+                  ? 'border-purple-100 hover:border-purple-300 hover:shadow-md'
+                  : 'border-[#dbe4f0]'
+              }`}
+              onClick={isBonus ? () => setShowBonusPanel(p => !p) : undefined}
+              title={isBonus ? 'Klik untuk lihat detail bonus per pelanggan' : undefined}
+            >
               <div className="flex items-center justify-between mb-3">
                 <div className={`w-10 h-10 rounded-lg flex items-center justify-center ${card.iconBg}`}>
                   <Icon className={`w-5 h-5 ${card.iconColor}`} strokeWidth={2.2} />
                 </div>
+                {isBonus && totalBonusesAvailable > 0 && (
+                  <span className="text-[9px] font-black bg-purple-600 text-white px-1.5 py-0.5 rounded-full animate-pulse">
+                    {totalBonusesAvailable}
+                  </span>
+                )}
               </div>
               <div>
                 <p className="text-xs font-bold text-slate-400 mb-0.5">{card.label}</p>
@@ -229,13 +268,75 @@ export default function DashboardClient({ kpi, chartData, pieData, counts, recen
         })}
       </div>
 
+      {/* Bonus Liabilities Detail Panel */}
+      {showBonusPanel && bonusLiabilities.length > 0 && (
+        <div className="bg-white rounded-lg border border-purple-100 shadow-sm overflow-hidden">
+          <div className="p-4 border-b border-purple-50 bg-purple-50/40 flex items-center justify-between">
+            <div>
+              <h2 className="text-sm font-bold text-[#172033] flex items-center gap-2">
+                <Gift className="w-4 h-4 text-purple-600" />
+                Liabilitas Bonus — Pending Pencairan
+              </h2>
+              <p className="text-xs text-slate-400 mt-0.5">
+                Pelanggan dengan bonus siap dicairkan (akumulasi omzet lunas sepanjang waktu)
+              </p>
+            </div>
+            <button
+              onClick={() => setShowBonusPanel(false)}
+              className="text-xs text-slate-400 hover:text-slate-700 font-bold"
+            >
+              Tutup ✕
+            </button>
+          </div>
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-xs">
+              <thead className="bg-[#f6f8fb] text-slate-500 text-[11px] font-bold uppercase tracking-wider border-b border-[#dbe4f0]">
+                <tr>
+                  <th className="py-3 px-4">Pelanggan</th>
+                  <th className="py-3 px-4 text-right">Akumulasi Omzet</th>
+                  <th className="py-3 px-4 text-right">Threshold</th>
+                  <th className="py-3 px-4 text-center">Sudah Diberikan</th>
+                  <th className="py-3 px-4 text-center text-purple-700">Bonus Tersedia</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-[#dbe4f0]">
+                {bonusLiabilities.map((b) => (
+                  <tr key={b.customer_id} className="hover:bg-purple-50/20 transition-colors">
+                    <td className="py-3 px-4 font-semibold text-slate-800">
+                      <Link href={`/customers/${b.customer_id}`} className="hover:text-purple-700 hover:underline">
+                        {b.customer_nama}
+                      </Link>
+                    </td>
+                    <td className="py-3 px-4 text-right text-slate-600">
+                      {formatFullRupiah(b.accumulated_omzet)}
+                    </td>
+                    <td className="py-3 px-4 text-right text-slate-500">
+                      {formatFullRupiah(b.bonus_threshold)}
+                    </td>
+                    <td className="py-3 px-4 text-center text-slate-500">
+                      {b.bonuses_granted}×
+                    </td>
+                    <td className="py-3 px-4 text-center">
+                      <span className="inline-flex items-center gap-1 font-extrabold text-purple-700 bg-purple-50 border border-purple-100 px-2.5 py-1 rounded-lg">
+                        <Gift className="w-3 h-3" />
+                        {b.bonuses_available}
+                      </span>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
+
       {/* Charts & Ratio Row */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
         <div className="bg-white rounded-lg p-5 shadow-sm border border-[#dbe4f0] lg:col-span-2">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between mb-5 gap-2">
             <div>
               <p className="text-sm font-bold text-[#172033]">Revenue Over Time</p>
-              <p className="text-xs text-slate-400 font-medium">Berdasarkan transaksi lunas (6 bulan terakhir)</p>
+              <p className="text-xs text-slate-400 font-medium">Berdasarkan transaksi lunas (6 bulan terakhir, 5 tahun operasional)</p>
             </div>
             <span className="text-[10px] font-bold text-slate-500 bg-[#f6f8fb] px-2.5 py-1 rounded border border-[#dbe4f0] self-start sm:self-auto">
               Area Chart
@@ -251,6 +352,10 @@ export default function DashboardClient({ kpi, chartData, pieData, counts, recen
                     <stop offset="5%" stopColor="#2563eb" stopOpacity={0.15} />
                     <stop offset="95%" stopColor="#2563eb" stopOpacity={0} />
                   </linearGradient>
+                  <linearGradient id="gradPiutang" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="5%" stopColor="#fb923c" stopOpacity={0.12} />
+                    <stop offset="95%" stopColor="#fb923c" stopOpacity={0} />
+                  </linearGradient>
                 </defs>
                 <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" vertical={false} />
                 <XAxis dataKey="month" tick={{ fontSize: 11, fill: '#94a3b8', fontWeight: 600 }} axisLine={false} tickLine={false} dy={10} />
@@ -263,6 +368,7 @@ export default function DashboardClient({ kpi, chartData, pieData, counts, recen
                 />
                 <Tooltip content={<ChartTooltip />} />
                 <Area type="monotone" dataKey="omzet" name="Omzet" stroke="#2563eb" strokeWidth={2.5} fill="url(#gradOmzet)" activeDot={{ r: 5, strokeWidth: 0, fill: '#1d4ed8' }} />
+                <Area type="monotone" dataKey="piutang" name="Piutang" stroke="#fb923c" strokeWidth={1.5} strokeDasharray="4 2" fill="url(#gradPiutang)" activeDot={{ r: 4, strokeWidth: 0, fill: '#ea580c' }} />
               </AreaChart>
             </ResponsiveContainer>
           )}
@@ -373,7 +479,6 @@ export default function DashboardClient({ kpi, chartData, pieData, counts, recen
       </div>
 
       {/* Recent Transactions Table */}
-      {/* Recent Transactions Table */}
       <div className="bg-white rounded-lg border border-[#dbe4f0] shadow-sm overflow-hidden">
         <div className="p-4 flex items-center justify-between border-b border-[#dbe4f0]">
           <div>
@@ -406,11 +511,8 @@ export default function DashboardClient({ kpi, chartData, pieData, counts, recen
                 </tr>
               ) : (
                 recentTransactions.map((tx) => {
-                  // Fallback angka ke 0 untuk mencegah hasil NaN jika null/undefined
                   const tagihan = (tx.omzet_total || 0) + (tx.ongkir || 0);
-
-                  // Fallback tanggal mencegah error invalid date object
-                  const tanggalValid = tx.tanggal ? new Date(tx.tanggal) : new Date();
+                  const tanggalValid = tx.tanggal ? new Date(tx.tanggal + 'T00:00:00') : new Date();
 
                   return (
                     <tr key={tx.id} className="hover:bg-slate-50/80 transition-colors whitespace-nowrap">

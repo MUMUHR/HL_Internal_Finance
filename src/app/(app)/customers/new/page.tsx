@@ -1,3 +1,5 @@
+// src/app/(app)/customers/new/page.tsx
+
 import CustomerForm from '@/components/ui/CustomerForm';
 import Link from 'next/link';
 import { ArrowLeft, UserPlus } from 'lucide-react';

@@ -1,3 +1,4 @@
+// src/components/modals/PaymentModal.tsx
 'use client';
 
 import { useState } from 'react';

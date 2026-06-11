@@ -1,8 +1,11 @@
+// src/app/(app)/customers/page.tsx
+
+
 import { createClient } from '@/lib/supabase/server';
 import Link from 'next/link';
 import { formatRupiah } from '@/utils/finance';
 import CustomerActions from '@/components/ui/CustomerActions';
-import { Users, Plus, Layers, Award, Phone } from 'lucide-react';
+import { Users, Plus, Layers, Award } from 'lucide-react';
 
 function getInitialName(name: string) {
   if (!name) return '??';
@@ -147,14 +150,9 @@ export default async function CustomersPage({
                           >
                             {c.nama}
                           </Link>
-                          {c.telepon ? (
-                            <div className="flex items-center gap-1 text-slate-500 text-[11px] mt-0.5">
-                              <Phone className="w-3 h-3 text-slate-400 shrink-0" />
-                              <span>{c.telepon}</span>
-                            </div>
-                          ) : (
-                            <span className="text-[11px] text-slate-400 italic block mt-0.5">Tidak ada kontak</span>
-                          )}
+                          <span className="text-[11px] text-slate-400 block mt-0.5">
+                            Pelanggan Aktif
+                          </span>
                         </div>
                       </div>
                     </td>

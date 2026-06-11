@@ -1,3 +1,4 @@
+// src/components/ui/CustomerForm.tsx
 'use client';
 
 import { useState } from 'react';

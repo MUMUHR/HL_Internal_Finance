@@ -1,3 +1,5 @@
+// src/components/ui/ReportsClient.tsx
+
 'use client';
 
 import { useState, useMemo } from 'react';

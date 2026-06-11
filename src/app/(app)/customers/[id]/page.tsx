@@ -1,3 +1,5 @@
+// src/app/(app)/customers/[id]/page.tsx
+
 import { createClient } from '@/lib/supabase/server';
 import { notFound } from 'next/navigation';
 import CustomerDetailClient from '@/components/ui/CustomerDetailClient';

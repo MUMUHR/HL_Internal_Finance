@@ -81,24 +81,28 @@ CREATE TRIGGER update_products_updated_at
 CREATE TRIGGER update_transactions_updated_at
   BEFORE UPDATE ON transactions FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
 
-ALTER TABLE customers ENABLE ROW LEVEL SECURITY;
-ALTER TABLE products ENABLE ROW LEVEL SECURITY;
-ALTER TABLE transactions ENABLE ROW LEVEL SECURITY;
-ALTER TABLE transaction_lines ENABLE ROW LEVEL SECURITY;
+-- 5. DISABLE ROW LEVEL SECURITY (RLS) FORCE BYPASS
+ALTER TABLE customers DISABLE ROW LEVEL SECURITY;
+ALTER TABLE products DISABLE ROW LEVEL SECURITY;
+ALTER TABLE transactions DISABLE ROW LEVEL SECURITY;
+ALTER TABLE transaction_lines DISABLE ROW LEVEL SECURITY;
 
-CREATE POLICY "auth_customers_select" ON customers FOR SELECT TO authenticated USING (true);
-CREATE POLICY "auth_customers_insert" ON customers FOR INSERT TO authenticated WITH CHECK (true);
-CREATE POLICY "auth_customers_update" ON customers FOR UPDATE TO authenticated USING (true);
+-- 6. GRANT PERMISSIONS TO ALL TABLES (AUTHENTICATED & ANON ROLES)
+-- Permissions untuk tabel Customers
+GRANT ALL ON TABLE customers TO authenticated;
+GRANT ALL ON TABLE customers TO anon;
 
-CREATE POLICY "auth_products_select" ON products FOR SELECT TO authenticated USING (true);
-CREATE POLICY "auth_products_insert" ON products FOR INSERT TO authenticated WITH CHECK (true);
-CREATE POLICY "auth_products_update" ON products FOR UPDATE TO authenticated USING (true);
+-- Permissions untuk tabel Products
+GRANT ALL ON TABLE products TO authenticated;
+GRANT ALL ON TABLE products TO anon;
 
-CREATE POLICY "auth_transactions_select" ON transactions FOR SELECT TO authenticated USING (true);
-CREATE POLICY "auth_transactions_insert" ON transactions FOR INSERT TO authenticated WITH CHECK (true);
-CREATE POLICY "auth_transactions_update" ON transactions FOR UPDATE TO authenticated USING (true);
+-- Permissions untuk tabel Transactions
+GRANT ALL ON TABLE transactions TO authenticated;
+GRANT ALL ON TABLE transactions TO anon;
 
-CREATE POLICY "auth_lines_select" ON transaction_lines FOR SELECT TO authenticated USING (true);
-CREATE POLICY "auth_lines_insert" ON transaction_lines FOR INSERT TO authenticated WITH CHECK (true);
-CREATE POLICY "auth_lines_update" ON transaction_lines FOR UPDATE TO authenticated USING (true);
-CREATE POLICY "auth_lines_delete" ON transaction_lines FOR DELETE TO authenticated USING (true);
+-- Permissions untuk tabel Transaction Lines
+GRANT ALL ON TABLE transaction_lines TO authenticated;
+GRANT ALL ON TABLE transaction_lines TO anon;
+
+-- Permissions untuk semua sequence di schema public (berjaga-jaga jika ada auto-increment)
+GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO authenticated, anon;

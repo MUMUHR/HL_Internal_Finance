@@ -1,3 +1,5 @@
+// src/components/ui/CustomerDetailClient.tsx
+
 'use client';
 
 import { useState, useMemo } from 'react';
@@ -29,7 +31,8 @@ import {
   Clock,
   ReceiptText,
   ArrowUpRight,
-  Calendar
+  Calendar,
+  ArrowLeft
 } from 'lucide-react';
 
 import type { CustomerPreviewPayload, CustomerPreviewTransaction } from '@/types/preview';
@@ -228,7 +231,9 @@ export default function CustomerDetailClient({ customer, transactions }: Props) 
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
           <div className="flex items-center gap-1.5 text-xs font-semibold text-slate-400 mb-1">
-            <Link href="/customers" className="hover:text-[#2563eb] transition-colors">Pelanggan</Link>
+            <Link href="/customers" className="hover:text-[#2563eb] flex justify-center  transition-colors">
+            <ArrowLeft size={15} />
+            Pelanggan</Link>
             <span>/</span>
             <span className="text-slate-600 flex items-center gap-1">
               <LayoutList className="w-3.5 h-3.5" /> {customer.nama}

@@ -37,7 +37,7 @@ export default async function NewTransactionPage({
       <div className="w-full max-w-3xl space-y-6">
         <div className="flex items-center gap-4 border-b border-[#dbe4f0] pb-5">
           <Link
-            href="/products"
+            href="/transactions"
             className="flex items-center justify-center w-9 h-9 border border-[#dbe4f0] bg-white text-slate-500 hover:text-[#172033] rounded-xl shadow-xs hover:bg-slate-50 transition-all duration-150 transform active:scale-95"
           >
             <ArrowLeft className="w-4 h-4 stroke-[2.5]" />

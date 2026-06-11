@@ -1,3 +1,5 @@
+// src/app/(app)/transactions/page.tsx
+
 import { createClient } from '@/lib/supabase/server';
 import { formatRupiah, formatDate } from '@/utils/finance';
 import Link from 'next/link';
