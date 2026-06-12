@@ -2,9 +2,10 @@
 // Fixed: C3 — bonuses_granted only increments on CREATE, not EDIT
 // Fixed: C4 — tanggal_pelunasan preserved when editing existing Lunas transaction
 // Fixed: H5 — toggle animation direction corrected (translate-x-7 when ON)
+// Fixed: MULTI-BONUS — user can now claim multiple bonuses in one bon (bonusClaimCount)
 'use client';
 
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { createClient } from '@/lib/supabase/client';
 import {
@@ -13,7 +14,7 @@ import {
   formatRupiah, formatNumber, todayISO, getDiscountSteps
 } from '@/utils/finance';
 import { Customer, Product } from '@/types';
-import { Plus, Trash2, Wallet, AlertTriangle } from 'lucide-react';
+import { Plus, Trash2, Wallet, AlertTriangle, Gift, Minus } from 'lucide-react';
 
 interface LineItem {
   id: string;
@@ -38,6 +39,8 @@ interface Props {
     status: string;
     /** Original payment date — must be preserved if status stays Lunas */
     tanggal_pelunasan: string | null;
+    /** How many bonuses were claimed when this bon was originally created */
+    bonus_claim_count?: number;
     lines: Array<{
       product_id: string;
       quantity: number;
@@ -66,6 +69,14 @@ export default function TransactionForm({ customers, products, defaultCustomerId
     (existingTransaction?.status as 'Piutang' | 'Lunas') ?? 'Piutang'
   );
 
+  // Multi-bonus claim count — how many bonus thresholds are consumed in this bon
+  const [bonusClaimCount, setBonusClaimCount] = useState<number>(
+    existingTransaction?.bonus_claim_count ?? 1
+  );
+  // Real-time available bonus quota from DB
+  const [bonusAvailable, setBonusAvailable] = useState<number>(0);
+  const [bonusLoading, setBonusLoading] = useState(false);
+
   const [lines, setLines] = useState<LineItem[]>(
     existingTransaction?.lines.map(l => ({
       id: generateId(),
@@ -79,6 +90,42 @@ export default function TransactionForm({ customers, products, defaultCustomerId
     () => customers.find(c => c.id === customerId) ?? null,
     [customers, customerId]
   );
+
+  // Fetch bonus availability whenever customer or isBonus changes
+  useEffect(() => {
+    if (!isBonus || !selectedCustomer || selectedCustomer.bonus_threshold <= 0) {
+      setBonusAvailable(0);
+      return;
+    }
+    let cancelled = false;
+    setBonusLoading(true);
+
+    const supabase = createClient();
+    supabase
+      .from('transactions')
+      .select('omzet_total')
+      .eq('customer_id', selectedCustomer.id)
+      .eq('is_deleted', false)
+      .eq('is_bonus', false)
+      .eq('status', 'Lunas')
+      .then(({ data }) => {
+        if (cancelled) return;
+        const accumulated = (data ?? []).reduce((sum: number, tx: { omzet_total: unknown }) => sum + Number(tx.omzet_total ?? 0), 0);
+        const isEditingExistingBonus = existingTransaction && existingTransaction.is_bonus;
+        // When editing an existing bonus bon, the bonuses_granted already includes the original claim
+        // so we add back the original claim count to get the true available
+        const effectiveGranted = isEditingExistingBonus
+          ? selectedCustomer.bonuses_granted - (existingTransaction?.bonus_claim_count ?? 1)
+          : selectedCustomer.bonuses_granted;
+        const available = Math.max(0, Math.floor(accumulated / selectedCustomer.bonus_threshold) - effectiveGranted);
+        setBonusAvailable(available);
+        // Clamp bonusClaimCount to available
+        setBonusClaimCount(prev => Math.min(Math.max(1, prev), Math.max(1, available)));
+        setBonusLoading(false);
+      });
+
+    return () => { cancelled = true; };
+  }, [isBonus, selectedCustomer?.id, selectedCustomer?.bonus_threshold, selectedCustomer?.bonuses_granted]);
 
   // Compute line calculations
   const computedLines = useMemo(() => {
@@ -153,28 +200,15 @@ export default function TransactionForm({ customers, products, defaultCustomerId
     setOngkirInput(num > 0 ? formatNumber(num) : '');
   }
 
-  async function fetchBonusAvailability(customerId: string, threshold: number, bonusesGranted: number) {
-    if (threshold <= 0) return 0;
-
-    const supabase = createClient();
-    const { data, error } = await supabase
-      .from('transactions')
-      .select('omzet_total')
-      .eq('customer_id', customerId)
-      .eq('is_deleted', false)
-      .eq('is_bonus', false)
-      .eq('status', 'Lunas');
-
-    if (error) {
-      throw error;
-    }
-
-    const accumulated = (data ?? []).reduce((sum: number, tx: any) => sum + Number(tx.omzet_total ?? 0), 0);
-    return Math.max(0, Math.floor(accumulated / threshold) - bonusesGranted);
+  function handleBonusClaimChange(delta: number) {
+    setBonusClaimCount(prev => {
+      const next = prev + delta;
+      return Math.min(Math.max(1, next), Math.max(1, bonusAvailable));
+    });
   }
 
   // ── C4 FIX: Determine the correct tanggal_pelunasan ───────────────────────
-  // Rule: 
+  // Rule:
   //   - If status = Piutang → null
   //   - If status = Lunas AND editing existing Lunas → preserve original date
   //   - If status = Lunas AND was Piutang (newly marked Lunas) → use today
@@ -203,24 +237,18 @@ export default function TransactionForm({ customers, products, defaultCustomerId
       if (line.quantity < 1) { setError('Jumlah harus minimal 1'); return; }
     }
 
-    setLoading(true);
-    const supabase = createClient();
-
-    if (isBonus && selectedCustomer) {
-      const isNewBonus = !existingTransaction || !existingTransaction.is_bonus;
-      if (isNewBonus) {
-        const bonusAvailable = await fetchBonusAvailability(
-          selectedCustomer.id,
-          selectedCustomer.bonus_threshold,
-          selectedCustomer.bonuses_granted
-        );
-        if (bonusAvailable <= 0) {
-          setError('Pelanggan belum memiliki kuota bonus yang dapat digunakan.');
-          setLoading(false);
-          return;
-        }
+    // Validate bonus claim count
+    if (isBonus) {
+      if (bonusClaimCount < 1) { setError('Jumlah bonus diklaim minimal 1'); return; }
+      if (bonusAvailable < 1) { setError('Pelanggan belum memiliki kuota bonus yang dapat digunakan.'); return; }
+      if (bonusClaimCount > bonusAvailable) {
+        setError(`Kuota bonus hanya tersedia ${bonusAvailable}. Tidak bisa klaim ${bonusClaimCount}.`);
+        return;
       }
     }
+
+    setLoading(true);
+    const supabase = createClient();
 
     const txPayload = {
       tanggal,
@@ -236,6 +264,8 @@ export default function TransactionForm({ customers, products, defaultCustomerId
       laba_total: totals.labaTotal,
       omzet_lm: totals.omzetLm,
       omzet_br: totals.omzetBr,
+      // Store how many bonuses were claimed in this bon
+      bonus_claim_count: isBonus ? bonusClaimCount : 0,
     };
 
     let txId: string;
@@ -253,26 +283,35 @@ export default function TransactionForm({ customers, products, defaultCustomerId
       }
       txId = existingTransaction.id;
 
-      // C3 FIX: On edit, only adjust bonuses_granted if bonus status CHANGED
+      // C3 FIX (extended for multi-bonus): On edit, adjust bonuses_granted by delta
       if (selectedCustomer) {
         const wasBonus = existingTransaction.is_bonus;
         const nowBonus = isBonus;
+        const originalClaimCount = existingTransaction.bonus_claim_count ?? 1;
+
         if (!wasBonus && nowBonus) {
-          // Was regular, now bonus → increment
+          // Was regular, now bonus → increment by bonusClaimCount
           await supabase
             .from('customers')
-            .update({ bonuses_granted: selectedCustomer.bonuses_granted + 1 })
+            .update({ bonuses_granted: selectedCustomer.bonuses_granted + bonusClaimCount })
             .eq('id', customerId);
         } else if (wasBonus && !nowBonus) {
-          // Was bonus, now regular → decrement (if > 0)
-          const newCount = Math.max(0, selectedCustomer.bonuses_granted - 1);
+          // Was bonus, now regular → decrement by original claim count
+          const newCount = Math.max(0, selectedCustomer.bonuses_granted - originalClaimCount);
+          await supabase
+            .from('customers')
+            .update({ bonuses_granted: newCount })
+            .eq('id', customerId);
+        } else if (wasBonus && nowBonus && bonusClaimCount !== originalClaimCount) {
+          // Both bonus but claim count changed → adjust delta
+          const delta = bonusClaimCount - originalClaimCount;
+          const newCount = Math.max(0, selectedCustomer.bonuses_granted + delta);
           await supabase
             .from('customers')
             .update({ bonuses_granted: newCount })
             .eq('id', customerId);
         }
-        // wasBonus && nowBonus → no change (already counted)
-        // !wasBonus && !nowBonus → no change (never was bonus)
+        // !wasBonus && !nowBonus → no change
       }
 
       await supabase.from('transaction_lines').delete().eq('transaction_id', txId);
@@ -290,11 +329,11 @@ export default function TransactionForm({ customers, products, defaultCustomerId
       }
       txId = txData.id;
 
-      // C3 FIX: Only increment bonuses_granted on CREATE (not edit)
+      // MULTI-BONUS FIX: Increment bonuses_granted by bonusClaimCount (not just +1)
       if (isBonus && selectedCustomer) {
         await supabase
           .from('customers')
-          .update({ bonuses_granted: selectedCustomer.bonuses_granted + 1 })
+          .update({ bonuses_granted: selectedCustomer.bonuses_granted + bonusClaimCount })
           .eq('id', customerId);
       }
     }
@@ -340,22 +379,82 @@ export default function TransactionForm({ customers, products, defaultCustomerId
           </div>
         </div>
 
-        {/* ── Bonus Toggle — H5 FIX: direction corrected ── */}
-        <div className="rounded-lg border border-[#dbe4f0] bg-purple-50/80 p-4 grid gap-4 sm:grid-cols-[1fr_auto] items-center">
-          <div>
-            <p className="text-sm font-semibold text-purple-800">Bon Bonus</p>
-            <p className="text-[11px] text-purple-600 mt-1">Aktifkan jika nota ini adalah bon gratis/bonus untuk pelanggan.</p>
+        {/* ── Bonus Toggle ── */}
+        <div className="rounded-lg border border-[#dbe4f0] bg-purple-50/80 p-4 space-y-4">
+          <div className="grid gap-4 sm:grid-cols-[1fr_auto] items-center">
+            <div>
+              <p className="text-sm font-semibold text-purple-800">Bon Bonus</p>
+              <p className="text-[11px] text-purple-600 mt-1">Aktifkan jika nota ini adalah bon gratis/bonus untuk pelanggan.</p>
+            </div>
+            <button
+              type="button"
+              onClick={() => setIsBonus(!isBonus)}
+              className={`relative w-12 h-6 rounded-full transition-colors focus:outline-none focus:ring-2 focus:ring-purple-400 focus:ring-offset-1 ${isBonus ? 'bg-purple-500' : 'bg-slate-200'}`}
+              aria-pressed={isBonus}
+              aria-label="Toggle bon bonus"
+            >
+              <span className={`absolute top-1 w-4 h-4 bg-white rounded-full shadow transition-transform duration-200 ${isBonus ? '-translate-x-5' : 'translate-x-1'}`} />
+            </button>
           </div>
-          <button
-            type="button"
-            onClick={() => setIsBonus(!isBonus)}
-            className={`relative w-12 h-6 rounded-full transition-colors focus:outline-none focus:ring-2 focus:ring-purple-400 focus:ring-offset-1 ${isBonus ? 'bg-purple-500' : 'bg-slate-200'}`}
-            aria-pressed={isBonus}
-            aria-label="Toggle bon bonus"
-          >
-            {/* H5 FIX: knob moves RIGHT (translate-x-7) when ON, LEFT (translate-x-1) when OFF */}
-            <span className={`absolute top-1 w-4 h-4 bg-white rounded-full shadow transition-transform duration-200 ${isBonus ? '-translate-x-5' : 'translate-x-1'}`} />
-          </button>
+
+          {/* ── Multi-Bonus Claim UI — show only when isBonus is ON and customer selected ── */}
+          {isBonus && customerId && (
+            <div className="rounded-lg border border-purple-200 bg-white p-4 space-y-3">
+              <div className="flex items-center gap-2">
+                <Gift className="w-4 h-4 text-purple-600" />
+                <p className="text-xs font-bold text-purple-800">Jumlah Bonus Diklaim</p>
+                {bonusLoading && (
+                  <span className="text-[10px] text-purple-500 italic">Mengecek kuota...</span>
+                )}
+              </div>
+
+              {!bonusLoading && bonusAvailable <= 0 && (
+                <div className="flex items-center gap-2 rounded-lg bg-red-50 border border-red-100 px-3 py-2 text-xs text-red-700 font-semibold">
+                  <AlertTriangle className="w-3.5 h-3.5" />
+                  Pelanggan tidak memiliki kuota bonus yang tersedia.
+                </div>
+              )}
+
+              {!bonusLoading && bonusAvailable > 0 && (
+                <>
+                  <div className="flex items-center gap-1.5 text-xs text-purple-700 font-medium bg-purple-50 border border-purple-100 px-3 py-2 rounded-lg">
+                    <Gift className="w-3.5 h-3.5" />
+                    <span>Kuota tersedia: <strong>{bonusAvailable} bonus</strong></span>
+                  </div>
+
+                  <div className="flex items-center gap-3">
+                    <button
+                      type="button"
+                      onClick={() => handleBonusClaimChange(-1)}
+                      disabled={bonusClaimCount <= 1}
+                      className="w-9 h-9 rounded-lg border border-[#dbe4f0] bg-white flex items-center justify-center text-slate-600 hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed transition"
+                    >
+                      <Minus className="w-4 h-4" />
+                    </button>
+
+                    <div className="flex-1 text-center">
+                      <p className="text-3xl font-black text-purple-700">{bonusClaimCount}</p>
+                      <p className="text-[10px] text-slate-400 mt-0.5">dari {bonusAvailable} tersedia</p>
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={() => handleBonusClaimChange(1)}
+                      disabled={bonusClaimCount >= bonusAvailable}
+                      className="w-9 h-9 rounded-lg border border-purple-200 bg-purple-50 flex items-center justify-center text-purple-700 hover:bg-purple-100 disabled:opacity-40 disabled:cursor-not-allowed transition"
+                    >
+                      <Plus className="w-4 h-4" />
+                    </button>
+                  </div>
+
+                  <p className="text-[11px] text-slate-500 text-center">
+                    Mengklaim <strong>{bonusClaimCount}</strong> bonus akan mengkonsumsi{' '}
+                    <strong>{formatRupiah(bonusClaimCount * (selectedCustomer?.bonus_threshold ?? 0))}</strong> dari akumulasi omzet.
+                  </p>
+                </>
+              )}
+            </div>
+          )}
         </div>
 
         <div className="grid gap-4 sm:grid-cols-2">

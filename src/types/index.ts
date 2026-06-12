@@ -49,6 +49,8 @@ export interface Transaction {
   ongkir: number;
   deskripsi: string | null;
   is_bonus: boolean;
+  /** How many bonus thresholds were consumed in this bon (0 for non-bonus transactions) */
+  bonus_claim_count: number;
   status: TransactionStatus;
   tanggal_pelunasan: string | null;
   omzet_total: number;
@@ -56,7 +58,6 @@ export interface Transaction {
   omzet_lm: number;
   omzet_br: number;
   is_deleted: boolean;
-  archived_at: string | null;
   created_at: string;
   updated_at: string;
   customer?: Customer;

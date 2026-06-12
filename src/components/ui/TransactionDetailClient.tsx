@@ -5,7 +5,7 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { Eye, QrCode, ArrowLeft, Trash2, Edit3, CheckCircle2, ShoppingBag, Truck, DollarSign } from 'lucide-react';
+import { Eye, QrCode, ArrowLeft, Trash2, Edit3, CheckCircle2, ShoppingBag, Truck, DollarSign, Gift } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
 import { formatRupiah, formatDate } from '@/utils/finance';
 import PaymentModal from '@/components/modals/PaymentModal';
@@ -118,6 +118,12 @@ export default function TransactionDetailClient({ transaction: tx }: Props) {
                 {tx.is_bonus && (
                   <span className="px-2 py-0.5 rounded-md bg-purple-100 text-purple-800 text-[10px] font-black uppercase tracking-wide">
                     Bon Bonus
+                  </span>
+                )}
+                {tx.is_bonus && tx.bonus_claim_count > 1 && (
+                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-purple-600 text-white text-[10px] font-black uppercase tracking-wide">
+                    <Gift className="w-3 h-3" />
+                    {tx.bonus_claim_count}× Bonus
                   </span>
                 )}
                 <span className={`inline-block px-2.5 py-0.5 rounded-full text-[10px] font-black border ${

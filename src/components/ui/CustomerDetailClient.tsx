@@ -40,6 +40,8 @@ import type { CustomerPreviewPayload, CustomerPreviewTransaction } from '@/types
 interface Props {
   customer: Customer;
   transactions: Transaction[];
+  /** All-time accumulated Lunas omzet — computed server-side without the 5-year filter */
+  allTimeAccumulatedOmzet: number;
 }
 
 interface MonthKey {
@@ -49,7 +51,7 @@ interface MonthKey {
   label: string;
 }
 
-export default function CustomerDetailClient({ customer, transactions }: Props) {
+export default function CustomerDetailClient({ customer, transactions, allTimeAccumulatedOmzet }: Props) {
   const router = useRouter();
   const [selectedKey, setSelectedKey] = useState<string | null>(null);
   const [paymentModal, setPaymentModal] = useState<{ type: 'month' | 'single'; txId?: string } | null>(null);
@@ -100,11 +102,8 @@ export default function CustomerDetailClient({ customer, transactions }: Props) 
     };
   }, [monthTransactions]);
 
-  // Bonus
-  const bonusAccumulated = useMemo(
-    () => transactions.filter(t => t.status === 'Lunas' && !t.is_bonus).reduce((s, t) => s + t.omzet_total, 0),
-    [transactions]
-  );
+  // Bonus — use ALL-TIME accumulated omzet (passed from server, no 5-year expiry on bonuses)
+  const bonusAccumulated = allTimeAccumulatedOmzet;
   const bonusesAvailable = calcBonusesAvailable(bonusAccumulated, customer.bonus_threshold, customer.bonuses_granted);
 
   async function handlePayment(date: string) {

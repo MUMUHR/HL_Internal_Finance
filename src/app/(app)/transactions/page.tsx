@@ -1,7 +1,8 @@
 // src/app/(app)/transactions/page.tsx
+// Fixed: 5-year filter applied (per client: "5 tahun kebelakang") — consistent with dashboard & reports
 
 import { createClient } from '@/lib/supabase/server';
-import { formatRupiah, formatDate } from '@/utils/finance';
+import { formatRupiah, formatDate, fiveYearsAgoISO } from '@/utils/finance';
 import Link from 'next/link';
 import { Plus, QrCode } from 'lucide-react';
 import TransactionRowActions from '@/components/ui/TransactionRowActions';
@@ -21,10 +22,14 @@ export default async function TransactionsPage({
 
   const supabase = await createClient();
 
+  // 5-year cutoff — consistent with dashboard & reports (client: "5 tahun kebelakang")
+  const cutoffDate = fiveYearsAgoISO();
+
   let query = supabase
     .from('transactions')
     .select('*, customer:customers(id, nama)')
     .eq('is_deleted', false)
+    .gte('tanggal', cutoffDate)
     .order('tanggal', { ascending: false })
     .order('created_at', { ascending: false });
 
