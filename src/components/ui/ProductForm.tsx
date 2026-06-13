@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { createClient } from '@/lib/supabase/client';
 import { formatNumber } from '@/utils/finance';
 import { Package, Tag, Layers, Loader2, AlertTriangle } from 'lucide-react';
+import Swal from 'sweetalert2';
 
 interface ProductData {
   id?: string;
@@ -70,6 +71,7 @@ export default function ProductForm({ product }: { product?: ProductData }) {
         setLoading(false);
         return;
       }
+      await Swal.fire({ title: 'Berhasil!', text: 'Produk berhasil diperbarui.', icon: 'success', timer: 1500, showConfirmButton: false });
     } else {
       const { error: err } = await supabase.from('products').insert(payload);
       if (err) {
@@ -77,10 +79,11 @@ export default function ProductForm({ product }: { product?: ProductData }) {
         setLoading(false);
         return;
       }
+      await Swal.fire({ title: 'Berhasil!', text: 'Produk berhasil ditambahkan.', icon: 'success', timer: 1500, showConfirmButton: false });
     }
 
-    router.push('/products');
     router.refresh();
+    router.push('/products');
   }
 
   return (

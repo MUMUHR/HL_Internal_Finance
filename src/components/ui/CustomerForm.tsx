@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation';
 import { createClient } from '@/lib/supabase/client';
 import { formatNumber } from '@/utils/finance';
 import { User, Award, Plus, Trash2, Percent, AlertCircle, Loader2, Sparkles, CheckCircle2 } from 'lucide-react';
+import Swal from 'sweetalert2';
 
 interface CustomerData {
   id?: string;
@@ -92,13 +93,15 @@ export default function CustomerForm({ customer }: { customer?: CustomerData }) 
     if (customer?.id) {
       const { error: err } = await supabase.from('customers').update(payload).eq('id', customer.id);
       if (err) { setError('Gagal memperbarui database. Periksa koneksi Anda.'); setLoading(false); return; }
+      await Swal.fire({ title: 'Berhasil!', text: 'Pelanggan berhasil diperbarui.', icon: 'success', timer: 1500, showConfirmButton: false });
     } else {
       const { error: err } = await supabase.from('customers').insert(payload);
       if (err) { setError('Gagal mendaftarkan pelanggan. Nama mungkin duplikat.'); setLoading(false); return; }
+      await Swal.fire({ title: 'Berhasil!', text: 'Pelanggan berhasil ditambahkan.', icon: 'success', timer: 1500, showConfirmButton: false });
     }
 
-    router.push('/customers');
     router.refresh();
+    router.push('/customers');
   }
 
   return (

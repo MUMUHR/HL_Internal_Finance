@@ -15,6 +15,7 @@ import {
 } from '@/utils/finance';
 import { Customer, Product } from '@/types';
 import { Plus, Trash2, Wallet, AlertTriangle, Gift, Minus } from 'lucide-react';
+import Swal from 'sweetalert2';
 
 interface LineItem {
   id: string;
@@ -360,8 +361,10 @@ export default function TransactionForm({ customers, products, defaultCustomerId
       return;
     }
 
-    router.push(`/transactions/${txId}`);
+    await Swal.fire({ title: 'Berhasil!', text: existingTransaction?.id ? 'Transaksi berhasil diperbarui.' : 'Transaksi berhasil ditambahkan.', icon: 'success', timer: 1500, showConfirmButton: false });
+
     router.refresh();
+    router.push(`/transactions/${txId}`);
   }
 
   const availableProducts = products;

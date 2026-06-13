@@ -34,6 +34,7 @@ import {
   Calendar,
   ArrowLeft
 } from 'lucide-react';
+import Swal from 'sweetalert2';
 
 import type { CustomerPreviewPayload, CustomerPreviewTransaction } from '@/types/preview';
 
@@ -127,6 +128,7 @@ export default function CustomerDetailClient({ customer, transactions, allTimeAc
 
     setPaymentModal(null);
     setLoading(false);
+    await Swal.fire({ title: 'Berhasil!', text: 'Status diperbarui menjadi Lunas.', icon: 'success', timer: 1500, showConfirmButton: false });
     router.refresh();
   }
 

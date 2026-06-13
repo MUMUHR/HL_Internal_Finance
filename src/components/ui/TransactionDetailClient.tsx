@@ -6,6 +6,7 @@ import { useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { Eye, QrCode, ArrowLeft, Trash2, Edit3, CheckCircle2, ShoppingBag, Truck, DollarSign, Gift } from 'lucide-react';
+import Swal from 'sweetalert2';
 import { createClient } from '@/lib/supabase/client';
 import { formatRupiah, formatDate } from '@/utils/finance';
 import PaymentModal from '@/components/modals/PaymentModal';
@@ -31,6 +32,7 @@ export default function TransactionDetailClient({ transaction: tx }: Props) {
       .eq('id', tx.id);
     setShowPayment(false);
     setLoadingPayment(false);
+    await Swal.fire({ title: 'Berhasil!', text: 'Status diperbarui menjadi Lunas.', icon: 'success', timer: 1500, showConfirmButton: false });
     router.refresh();
   }
 
@@ -38,8 +40,9 @@ export default function TransactionDetailClient({ transaction: tx }: Props) {
     setDeleting(true);
     const supabase = createClient();
     await supabase.from('transactions').update({ is_deleted: true }).eq('id', tx.id);
-    router.push('/transactions');
+    await Swal.fire({ title: 'Dihapus!', text: 'Transaksi berhasil dihapus.', icon: 'success', timer: 1500, showConfirmButton: false });
     router.refresh();
+    router.push('/transactions');
   }
 
   const handleTransitKePreview = () => {

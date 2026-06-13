@@ -6,6 +6,7 @@ import { createClient } from '@/lib/supabase/client';
 import Link from 'next/link';
 import { Eye, Check } from 'lucide-react';
 import PaymentModal from '@/components/modals/PaymentModal';
+import Swal from 'sweetalert2';
 
 interface Props {
   transactionId: string;
@@ -27,6 +28,7 @@ export default function TransactionRowActions({ transactionId, status, isBonus }
       .eq('id', transactionId);
     setShowPayment(false);
     setLoading(false);
+    await Swal.fire({ title: 'Berhasil!', text: 'Status diperbarui menjadi Lunas.', icon: 'success', timer: 1500, showConfirmButton: false });
     router.refresh();
   }
 

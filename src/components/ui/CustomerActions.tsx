@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { createClient } from '@/lib/supabase/client';
 import Link from 'next/link';
 import { Eye, Pencil, Trash2, X, Check } from 'lucide-react';
+import Swal from 'sweetalert2';
 
 export default function CustomerActions({ customerId, customerName }: { customerId: string; customerName: string }) {
   const [confirming, setConfirming] = useState(false);
@@ -15,6 +16,7 @@ export default function CustomerActions({ customerId, customerName }: { customer
     setLoading(true);
     const supabase = createClient();
     await supabase.from('customers').update({ is_deleted: true }).eq('id', customerId);
+    await Swal.fire({ title: 'Dihapus!', text: 'Pelanggan berhasil dihapus.', icon: 'success', timer: 1500, showConfirmButton: false });
     router.refresh();
     setConfirming(false);
     setLoading(false);
