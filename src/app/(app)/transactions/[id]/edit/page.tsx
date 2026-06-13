@@ -11,22 +11,18 @@ export default async function EditTransactionPage({
 
   const supabase = await createClient();
 
-  const [{ data: tx }, { data: customers }, { data: products }] =
+  // Only fetch the transaction and products; customer loaded individually
+  const [{ data: tx }, { data: products }] =
     await Promise.all([
       supabase
         .from('transactions')
         .select(`
           *,
-          lines:transaction_lines(*)
+          lines:transaction_lines(*),
+          customer:customers(*)
         `)
         .eq('id', id)
         .single(),
-
-      supabase
-        .from('customers')
-        .select('*')
-        .eq('is_deleted', false)
-        .order('nama'),
 
       supabase
         .from('products')
@@ -37,6 +33,9 @@ export default async function EditTransactionPage({
 
   if (!tx) notFound();
 
+  // Extract the customer from the joined data to pass as defaultCustomer
+  const defaultCustomer = tx.customer ?? null;
+
   return (
     <div className="min-h-[calc(100vh-5rem)] flex items-start justify-center px-4 py-10">
       <div className="w-full max-w-3xl space-y-6">
@@ -46,8 +45,8 @@ export default async function EditTransactionPage({
         </div>
 
         <TransactionForm
-          customers={customers ?? []}
           products={products ?? []}
+          defaultCustomer={defaultCustomer}
           existingTransaction={tx}
         />
       </div>

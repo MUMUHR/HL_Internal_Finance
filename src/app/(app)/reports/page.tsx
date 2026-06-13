@@ -12,7 +12,8 @@ export default async function ReportsPage() {
       .select('*, customer:customers(id, nama), lines:transaction_lines(*)')
       .eq('is_deleted', false)
       .gte('tanggal', cutoffDate)
-      .order('tanggal', { ascending: false }),
+      .order('tanggal', { ascending: false })
+      .limit(200),
     supabase
       .from('customers')
       .select('id, nama')

@@ -1,11 +1,14 @@
 // src/app/(app)/transactions/page.tsx
 // Fixed: 5-year filter applied (per client: "5 tahun kebelakang") — consistent with dashboard & reports
+// Perf: Server-side pagination added (PAGE_SIZE=50) to prevent loading thousands of rows
 
 import { createClient } from '@/lib/supabase/server';
 import { formatRupiah, formatDate, fiveYearsAgoISO } from '@/utils/finance';
 import Link from 'next/link';
-import { Plus, QrCode } from 'lucide-react';
+import { Plus, QrCode, ChevronLeft, ChevronRight } from 'lucide-react';
 import TransactionRowActions from '@/components/ui/TransactionRowActions';
+
+const PAGE_SIZE = 10;
 
 export default async function TransactionsPage({
   searchParams,
@@ -13,21 +16,24 @@ export default async function TransactionsPage({
   searchParams: Promise<{
     status?: string;
     q?: string;
+    page?: string;
   }>;
 }) {
   const params = await searchParams;
 
   const status = params.status;
   const q = params.q ?? '';
+  const page = Math.max(1, parseInt(params.page ?? '1', 10));
+  const offset = (page - 1) * PAGE_SIZE;
 
   const supabase = await createClient();
 
-  // 5-year cutoff — consistent with dashboard & reports (client: "5 tahun kebelakang")
+  // 5-year cutoff — consistent with dashboard & reports
   const cutoffDate = fiveYearsAgoISO();
 
   let query = supabase
     .from('transactions')
-    .select('*, customer:customers(id, nama)')
+    .select('*, customer:customers(id, nama)', { count: 'exact' })
     .eq('is_deleted', false)
     .gte('tanggal', cutoffDate)
     .order('tanggal', { ascending: false })
@@ -37,21 +43,23 @@ export default async function TransactionsPage({
     query = query.eq('status', status);
   }
 
-  const { data: transactions } = await query;
+  if (q) {
+    query = query.ilike('nomor_bon', `%${q}%`);
+  }
 
-  const filtered =
-    transactions?.filter((tx) => {
-      if (!q) return true;
+  const { data: transactions, count } = await query.range(offset, offset + PAGE_SIZE - 1);
 
-      const keyword = q.toLowerCase();
+  const totalCount = count ?? 0;
+  const totalPages = Math.max(1, Math.ceil(totalCount / PAGE_SIZE));
 
-      return (
-        tx.nomor_bon.toLowerCase().includes(keyword) ||
-        tx.customer?.nama?.toLowerCase().includes(keyword)
-      );
-    }) ?? [];
-
-    
+  const buildUrl = (newPage: number) => {
+    const p = new URLSearchParams();
+    if (status) p.set('status', status);
+    if (q) p.set('q', q);
+    if (newPage > 1) p.set('page', String(newPage));
+    const qs = p.toString();
+    return `/transactions${qs ? `?${qs}` : ''}`;
+  };
 
   return (
     <div className="space-y-6 animate-in fade-in duration-200 max-w-7xl mx-auto px-4 sm:px-0">
@@ -64,7 +72,9 @@ export default async function TransactionsPage({
           </div>
           <div>
             <h1 className="text-xl font-bold text-slate-900 tracking-tight">Transaksi (Bon)</h1>
-            <p className="text-slate-500 text-xs mt-0.5">{filtered.length} transaksi</p>
+            <p className="text-slate-500 text-xs mt-0.5">
+              {totalCount} transaksi{totalPages > 1 ? ` · Halaman ${page} dari ${totalPages}` : ''}
+            </p>
           </div>
         </div>
 
@@ -113,7 +123,7 @@ export default async function TransactionsPage({
 
       {/* ── FLAT DESIGN TABLE CARD ── */}
       <div className="bg-white rounded-lg border border-slate-200 shadow-sm overflow-hidden">
-        {filtered.length > 0 ? (
+        {transactions && transactions.length > 0 ? (
           <div className="overflow-x-auto w-full">
             <table className="w-full min-w-[950px] text-left border-collapse table-auto">
               <thead>
@@ -129,7 +139,7 @@ export default async function TransactionsPage({
               </thead>
 
               <tbody className="divide-y divide-slate-100 text-xs">
-                {filtered.map((tx) => (
+                {transactions.map((tx) => (
                   <tr
                     key={tx.id}
                     className={`hover:bg-slate-50/70 transition-colors duration-100 whitespace-nowrap align-middle ${
@@ -215,6 +225,42 @@ export default async function TransactionsPage({
           </div>
         )}
       </div>
+
+      {/* ── PAGINATION CONTROLS ── */}
+      {totalPages > 1 && (
+        <div className="flex items-center justify-between bg-white border border-slate-200 rounded-lg px-4 py-3 shadow-sm">
+          <p className="text-xs font-semibold text-slate-500">
+            Menampilkan {offset + 1}–{Math.min(offset + PAGE_SIZE, totalCount)} dari {totalCount} transaksi
+          </p>
+          <div className="flex items-center gap-2">
+            <Link
+              href={buildUrl(page - 1)}
+              aria-disabled={page <= 1}
+              className={`inline-flex items-center gap-1 px-3 py-1.5 text-xs font-bold rounded-lg border transition-all ${
+                page <= 1
+                  ? 'border-slate-200 text-slate-300 pointer-events-none'
+                  : 'border-slate-200 text-slate-600 hover:bg-slate-50'
+              }`}
+            >
+              <ChevronLeft className="w-3.5 h-3.5" /> Prev
+            </Link>
+            <span className="text-xs font-extrabold text-slate-700 bg-slate-100 px-2.5 py-1 rounded">
+              {page} / {totalPages}
+            </span>
+            <Link
+              href={buildUrl(page + 1)}
+              aria-disabled={page >= totalPages}
+              className={`inline-flex items-center gap-1 px-3 py-1.5 text-xs font-bold rounded-lg border transition-all ${
+                page >= totalPages
+                  ? 'border-slate-200 text-slate-300 pointer-events-none'
+                  : 'border-slate-200 text-slate-600 hover:bg-slate-50'
+              }`}
+            >
+              Next <ChevronRight className="w-3.5 h-3.5" />
+            </Link>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

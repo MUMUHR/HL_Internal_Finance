@@ -14,23 +14,27 @@ export default async function NewTransactionPage({
 
   const supabase = await createClient();
 
-  const [{ data: customers }, { data: products }] =
-    await Promise.all([
-      supabase
-        .from('customers')
-        .select('*')
-        .eq('is_deleted', false)
-        .order('nama'),
-      supabase
-        .from('products')
-        .select('*')
-        .eq('is_deleted', false)
-        .order('nama'),
-    ]);
+  // Only load products — customers are now loaded client-side via /api/customers/search
+  const { data: products } = await supabase
+    .from('products')
+    .select('*')
+    .eq('is_deleted', false)
+    .order('nama');
 
-  const defaultCustomerId = Array.isArray(params.customer)
+  // If defaultCustomer is pre-specified via query param, fetch just that one
+  const rawCustomerParam = Array.isArray(params.customer)
     ? params.customer[0]
     : params.customer;
+
+  let defaultCustomer = null;
+  if (rawCustomerParam) {
+    const { data } = await supabase
+      .from('customers')
+      .select('*')
+      .eq('id', rawCustomerParam)
+      .single();
+    defaultCustomer = data;
+  }
 
   return (
     <div className="min-h-[calc(100vh-5rem)] flex items-start justify-center px-4 py-10">
@@ -54,9 +58,9 @@ export default async function NewTransactionPage({
           </div>
         </div>
         <TransactionForm
-          customers={customers ?? []}
           products={products ?? []}
-          defaultCustomerId={defaultCustomerId}
+          defaultCustomerId={rawCustomerParam}
+          defaultCustomer={defaultCustomer}
         />
       </div>
     </div>

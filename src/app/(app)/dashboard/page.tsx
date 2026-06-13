@@ -20,7 +20,7 @@ export default async function DashboardPage() {
     { count: productCount },
     { data: recentTransactions },
     { data: allCustomers },
-    { data: allLunasTxs },
+    { data: bonusLiabilitiesRaw },
   ] = await Promise.all([
     // All transactions in 5-year window for KPI + chart
     supabase
@@ -50,20 +50,18 @@ export default async function DashboardPage() {
       .order('tanggal', { ascending: false })
       .limit(5),
 
-    // Fetch all customers for bonus liability computation (all-time, no expiry)
+    // Fetch customers for bonus per-customer totals (used in tooltip only)
     supabase
       .from('customers')
-      .select('id, nama, bonus_threshold, bonuses_granted')
+      .select('id, bonus_threshold, bonuses_granted')
       .eq('is_deleted', false),
 
-    // Fetch all-time non-bonus Lunas transactions for bonus accumulation calculation
-    supabase
-      .from('transactions')
-      .select('customer_id, omzet_total')
-      .eq('is_deleted', false)
-      .eq('is_bonus', false)
-      .eq('status', 'Lunas'),
+    // ── PERF FIX: Use DB-level aggregation RPC instead of all-time transaction scan ──
+    // get_bonus_liabilities() does GROUP BY+SUM in SQL, returns only one row per customer
+    // Run supabase/migrations/001_bonus_liabilities_fn.sql in Supabase SQL Editor first
+    supabase.rpc('get_bonus_liabilities'),
   ]);
+
 
   const txs = transactions ?? [];
 
@@ -89,39 +87,34 @@ export default async function DashboardPage() {
     .filter(t => t.status === 'Lunas')
     .reduce((s, t) => s + safeN(t.laba_total), 0);
 
-  // ── BONUS LIABILITIES IN-MEMORY AGGREGATION ───────────────────────────────
-  const customerOmzetMap = new Map<string, number>();
-  for (const t of allLunasTxs ?? []) {
-    customerOmzetMap.set(t.customer_id, (customerOmzetMap.get(t.customer_id) ?? 0) + safeN(t.omzet_total));
+  // ── BONUS LIABILITIES — now from DB-level RPC (no more JS loop) ───────────
+  // bonusLiabilitiesRaw comes from get_bonus_liabilities() SQL function
+  // Falls back to empty array if RPC not yet deployed
+  interface BonusRpcRow {
+    customer_id: string;
+    customer_nama: string;
+    bonus_threshold: number;
+    bonuses_granted: number;
+    accumulated_omzet: number;
+    bonuses_available: number;
   }
-
-  const computedBonusLiabilities = (allCustomers ?? [])
-    .map(c => {
-      const accumulated = customerOmzetMap.get(c.id) ?? 0;
-      const threshold = safeN(c.bonus_threshold);
-      const granted = safeN(c.bonuses_granted);
-      const available = threshold > 0 ? Math.max(0, Math.floor(accumulated / threshold) - granted) : 0;
-      return {
-        customer_id: c.id,
-        customer_nama: c.nama,
-        bonuses_available: available,
-        bonus_threshold: threshold,
-        accumulated_omzet: accumulated,
-        bonuses_granted: granted,
-      };
-    })
-    .filter(b => b.bonuses_available > 0)
-    .sort((a, b) => b.bonuses_available - a.bonuses_available);
+  const computedBonusLiabilities: BonusRpcRow[] = (bonusLiabilitiesRaw ?? [] as BonusRpcRow[]).map((b: BonusRpcRow) => ({
+    customer_id: b.customer_id,
+    customer_nama: b.customer_nama,
+    bonuses_available: safeN(b.bonuses_available),
+    bonus_threshold: safeN(b.bonus_threshold),
+    accumulated_omzet: safeN(b.accumulated_omzet),
+    bonuses_granted: safeN(b.bonuses_granted),
+  }));
 
   // Total number of bonuses owed to customers but not yet given
   const totalBonusesAvailable = computedBonusLiabilities.reduce(
-    (s, b) => s + b.bonuses_available,
+    (s: number, b: BonusRpcRow) => s + b.bonuses_available,
     0
   );
   // Monetary representation of bonus liability
-  // (each bonus = 1 redemption against threshold-level value)
   const totalBonusLiabilities = computedBonusLiabilities.reduce(
-    (s, b) => s + b.bonuses_available * b.bonus_threshold,
+    (s: number, b: BonusRpcRow) => s + b.bonuses_available * b.bonus_threshold,
     0
   );
 

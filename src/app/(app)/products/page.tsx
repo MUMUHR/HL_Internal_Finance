@@ -1,24 +1,29 @@
 import { createClient } from '@/lib/supabase/server';
 import { formatRupiah } from '@/utils/finance';
 import Link from 'next/link';
-import { Package, Plus, Layers } from 'lucide-react';
+import { Package, Plus, Layers, ChevronLeft, ChevronRight } from 'lucide-react';
 import ProductActions from '@/components/ui/ProductActions';
+
+const PAGE_SIZE = 10;
 
 export default async function ProductsPage({
   searchParams,
 }: {
   searchParams: Promise<{
     q?: string;
+    page?: string;
   }>;
 }) {
   const params = await searchParams;
   const q = params.q ?? '';
+  const page = Math.max(1, parseInt(params.page ?? '1', 10));
+  const offset = (page - 1) * PAGE_SIZE;
 
   const supabase = await createClient();
 
   let query = supabase
     .from('products')
-    .select('*')
+    .select('*', { count: 'exact' })
     .eq('is_deleted', false)
     .order('nama');
 
@@ -26,9 +31,18 @@ export default async function ProductsPage({
     query = query.ilike('nama', `%${q}%`);
   }
 
-  const { data: products } = await query;
+  const { data: products, count } = await query.range(offset, offset + PAGE_SIZE - 1);
 
-  const totalProducts = products?.length ?? 0;
+  const totalProducts = count ?? 0;
+  const totalPages = Math.max(1, Math.ceil(totalProducts / PAGE_SIZE));
+
+  const buildUrl = (newPage: number) => {
+    const p = new URLSearchParams();
+    if (q) p.set('q', q);
+    if (newPage > 1) p.set('page', String(newPage));
+    const qs = p.toString();
+    return `/products${qs ? `?${qs}` : ''}`;
+  };
 
   return (
     <div className="space-y-6 animate-in fade-in duration-200 max-w-7xl mx-auto px-4 sm:px-0">
@@ -42,7 +56,7 @@ export default async function ProductsPage({
           <div>
             <h1 className="text-xl font-bold text-slate-900 tracking-tight">Daftar Produk</h1>
             <p className="text-slate-500 text-xs mt-0.5 max-w-xl leading-relaxed">
-              Mengelola produk sesuai skema database: nama, tipe, harga modal, dan harga jual.
+              {totalProducts} produk{totalPages > 1 ? ` · Halaman ${page} dari ${totalPages}` : ''}
             </p>
           </div>
         </div>
@@ -175,6 +189,42 @@ export default async function ProductsPage({
           </div>
         )}
       </div>
+
+      {/* ── PAGINATION ── */}
+      {totalPages > 1 && (
+        <div className="flex items-center justify-between bg-white border border-slate-200 rounded-lg px-4 py-3 shadow-sm">
+          <p className="text-xs font-semibold text-slate-500">
+            Menampilkan {offset + 1}–{Math.min(offset + PAGE_SIZE, totalProducts)} dari {totalProducts} produk
+          </p>
+          <div className="flex items-center gap-2">
+            <Link
+              href={buildUrl(page - 1)}
+              aria-disabled={page <= 1}
+              className={`inline-flex items-center gap-1 px-3 py-1.5 text-xs font-bold rounded-lg border transition-all ${
+                page <= 1
+                  ? 'border-slate-200 text-slate-300 pointer-events-none'
+                  : 'border-slate-200 text-slate-600 hover:bg-slate-50'
+              }`}
+            >
+              <ChevronLeft className="w-3.5 h-3.5" /> Prev
+            </Link>
+            <span className="text-xs font-extrabold text-slate-700 bg-slate-100 px-2.5 py-1 rounded">
+              {page} / {totalPages}
+            </span>
+            <Link
+              href={buildUrl(page + 1)}
+              aria-disabled={page >= totalPages}
+              className={`inline-flex items-center gap-1 px-3 py-1.5 text-xs font-bold rounded-lg border transition-all ${
+                page >= totalPages
+                  ? 'border-slate-200 text-slate-300 pointer-events-none'
+                  : 'border-slate-200 text-slate-600 hover:bg-slate-50'
+              }`}
+            >
+              Next <ChevronRight className="w-3.5 h-3.5" />
+            </Link>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

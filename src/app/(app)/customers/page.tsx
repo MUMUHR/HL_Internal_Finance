@@ -1,11 +1,12 @@
 // src/app/(app)/customers/page.tsx
 
-
 import { createClient } from '@/lib/supabase/server';
 import Link from 'next/link';
 import { formatRupiah } from '@/utils/finance';
 import CustomerActions from '@/components/ui/CustomerActions';
-import { Users, Plus, Layers, Award } from 'lucide-react';
+import { Users, Plus, Layers, Award, ChevronLeft, ChevronRight } from 'lucide-react';
+
+const PAGE_SIZE = 10;
 
 function getInitialName(name: string) {
   if (!name) return '??';
@@ -19,16 +20,19 @@ export default async function CustomersPage({
 }: {
   searchParams: Promise<{
     q?: string;
+    page?: string;
   }>;
 }) {
   const params = await searchParams;
   const q = params.q ?? '';
+  const page = Math.max(1, parseInt(params.page ?? '1', 10));
+  const offset = (page - 1) * PAGE_SIZE;
 
   const supabase = await createClient();
 
   let query = supabase
     .from('customers')
-    .select('*')
+    .select('*', { count: 'exact' })
     .eq('is_deleted', false)
     .order('nama');
 
@@ -36,9 +40,18 @@ export default async function CustomersPage({
     query = query.ilike('nama', `%${q}%`);
   }
 
-  const { data: customers } = await query;
+  const { data: customers, count } = await query.range(offset, offset + PAGE_SIZE - 1);
 
-  const totalCustomers = customers?.length ?? 0;
+  const totalCustomers = count ?? 0;
+  const totalPages = Math.max(1, Math.ceil(totalCustomers / PAGE_SIZE));
+
+  const buildUrl = (newPage: number) => {
+    const p = new URLSearchParams();
+    if (q) p.set('q', q);
+    if (newPage > 1) p.set('page', String(newPage));
+    const qs = p.toString();
+    return `/customers${qs ? `?${qs}` : ''}`;
+  };
 
   return (
     <div className="space-y-6 animate-in fade-in duration-200 max-w-7xl mx-auto px-4 sm:px-0">
@@ -53,7 +66,7 @@ export default async function CustomersPage({
             <div>
               <h1 className="text-xl font-bold text-slate-900 tracking-tight">Data Pelanggan</h1>
               <p className="text-slate-500 text-xs mt-0.5 max-w-xl leading-relaxed">
-                Mengelola profil mitra dagang, pengaturan diskon bertingkat, dan limit akumulasi bonus.
+                {totalCustomers} pelanggan{totalPages > 1 ? ` · Halaman ${page} dari ${totalPages}` : ''}
               </p>
             </div>
           </div>
@@ -230,6 +243,42 @@ export default async function CustomersPage({
           </div>
         )}
       </div>
+
+      {/* ── PAGINATION ── */}
+      {totalPages > 1 && (
+        <div className="flex items-center justify-between bg-white border border-slate-200 rounded-lg px-4 py-3 shadow-sm">
+          <p className="text-xs font-semibold text-slate-500">
+            Menampilkan {offset + 1}–{Math.min(offset + PAGE_SIZE, totalCustomers)} dari {totalCustomers} pelanggan
+          </p>
+          <div className="flex items-center gap-2">
+            <Link
+              href={buildUrl(page - 1)}
+              aria-disabled={page <= 1}
+              className={`inline-flex items-center gap-1 px-3 py-1.5 text-xs font-bold rounded-lg border transition-all ${
+                page <= 1
+                  ? 'border-slate-200 text-slate-300 pointer-events-none'
+                  : 'border-slate-200 text-slate-600 hover:bg-slate-50'
+              }`}
+            >
+              <ChevronLeft className="w-3.5 h-3.5" /> Prev
+            </Link>
+            <span className="text-xs font-extrabold text-slate-700 bg-slate-100 px-2.5 py-1 rounded">
+              {page} / {totalPages}
+            </span>
+            <Link
+              href={buildUrl(page + 1)}
+              aria-disabled={page >= totalPages}
+              className={`inline-flex items-center gap-1 px-3 py-1.5 text-xs font-bold rounded-lg border transition-all ${
+                page >= totalPages
+                  ? 'border-slate-200 text-slate-300 pointer-events-none'
+                  : 'border-slate-200 text-slate-600 hover:bg-slate-50'
+              }`}
+            >
+              Next <ChevronRight className="w-3.5 h-3.5" />
+            </Link>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

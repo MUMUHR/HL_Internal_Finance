@@ -3,9 +3,10 @@
 // Fixed: C4 — tanggal_pelunasan preserved when editing existing Lunas transaction
 // Fixed: H5 — toggle animation direction corrected (translate-x-7 when ON)
 // Fixed: MULTI-BONUS — user can now claim multiple bonuses in one bon (bonusClaimCount)
+// Perf: Customer select replaced with async combobox search (no more full customer list load)
 'use client';
 
-import { useState, useMemo, useEffect } from 'react';
+import { useState, useMemo, useEffect, useRef, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
 import { createClient } from '@/lib/supabase/client';
 import {
@@ -14,7 +15,7 @@ import {
   formatRupiah, formatNumber, todayISO, getDiscountSteps
 } from '@/utils/finance';
 import { Customer, Product } from '@/types';
-import { Plus, Trash2, Wallet, AlertTriangle, Gift, Minus } from 'lucide-react';
+import { Plus, Trash2, Wallet, AlertTriangle, Gift, Minus, Search, X, ChevronDown } from 'lucide-react';
 import Swal from 'sweetalert2';
 
 interface LineItem {
@@ -25,9 +26,12 @@ interface LineItem {
 }
 
 interface Props {
-  customers: Customer[];
+  /** customers is now optional — async combobox fetches on demand */
+  customers?: Customer[];
   products: Product[];
   defaultCustomerId?: string;
+  /** When editing, pass the existing customer object so name shows correctly in combobox */
+  defaultCustomer?: Customer | null;
   existingTransaction?: {
     id: string;
     tanggal: string;
@@ -54,7 +58,7 @@ function generateId() {
   return Math.random().toString(36).slice(2, 10);
 }
 
-export default function TransactionForm({ customers, products, defaultCustomerId, existingTransaction }: Props) {
+export default function TransactionForm({ customers: _legacyCustomers, products, defaultCustomerId, defaultCustomer, existingTransaction }: Props) {
   const router = useRouter();
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
@@ -69,6 +73,79 @@ export default function TransactionForm({ customers, products, defaultCustomerId
   const [status, setStatus] = useState<'Piutang' | 'Lunas'>(
     (existingTransaction?.status as 'Piutang' | 'Lunas') ?? 'Piutang'
   );
+
+  // ── Customer Combobox State ───────────────────────────────────────────────
+  const [selectedCustomer, setSelectedCustomer] = useState<Customer | null>(defaultCustomer ?? null);
+  const [customerSearch, setCustomerSearch] = useState(defaultCustomer?.nama ?? '');
+  const [customerResults, setCustomerResults] = useState<Customer[]>([]);
+  const [showCustomerDropdown, setShowCustomerDropdown] = useState(false);
+  const [customerSearchLoading, setCustomerSearchLoading] = useState(false);
+  const comboboxRef = useRef<HTMLDivElement>(null);
+  const searchTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  // Load initial customer name when editing (defaultCustomer might be undefined on mount)
+  useEffect(() => {
+    if (defaultCustomer && !selectedCustomer) {
+      setSelectedCustomer(defaultCustomer);
+      setCustomerSearch(defaultCustomer.nama);
+    }
+  }, [defaultCustomer]);
+
+  // Close dropdown when clicking outside
+  useEffect(() => {
+    function handleClickOutside(e: MouseEvent) {
+      if (comboboxRef.current && !comboboxRef.current.contains(e.target as Node)) {
+        setShowCustomerDropdown(false);
+      }
+    }
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, []);
+
+  // Debounced customer search
+  const searchCustomers = useCallback(async (q: string) => {
+    setCustomerSearchLoading(true);
+    try {
+      const res = await fetch(`/api/customers/search?q=${encodeURIComponent(q)}`);
+      if (res.ok) {
+        const data: Customer[] = await res.json();
+        setCustomerResults(data);
+      }
+    } finally {
+      setCustomerSearchLoading(false);
+    }
+  }, []);
+
+  function handleCustomerSearchChange(val: string) {
+    setCustomerSearch(val);
+    setShowCustomerDropdown(true);
+    // Clear selection if user clears the input
+    if (!val.trim()) {
+      setSelectedCustomer(null);
+      setCustomerId('');
+      setCustomerResults([]);
+      return;
+    }
+    // Debounce 300ms
+    if (searchTimeoutRef.current) clearTimeout(searchTimeoutRef.current);
+    searchTimeoutRef.current = setTimeout(() => searchCustomers(val), 300);
+  }
+
+  function handleCustomerSelect(c: Customer) {
+    setSelectedCustomer(c);
+    setCustomerId(c.id);
+    setCustomerSearch(c.nama);
+    setShowCustomerDropdown(false);
+    setCustomerResults([]);
+  }
+
+  function handleCustomerClear() {
+    setSelectedCustomer(null);
+    setCustomerId('');
+    setCustomerSearch('');
+    setCustomerResults([]);
+    setShowCustomerDropdown(false);
+  }
 
   // Multi-bonus claim count — how many bonus thresholds are consumed in this bon
   const [bonusClaimCount, setBonusClaimCount] = useState<number>(
@@ -85,11 +162,6 @@ export default function TransactionForm({ customers, products, defaultCustomerId
       quantity: l.quantity,
       is_bonus_item: l.is_bonus_item,
     })) ?? []
-  );
-
-  const selectedCustomer = useMemo(
-    () => customers.find(c => c.id === customerId) ?? null,
-    [customers, customerId]
   );
 
   // Fetch bonus availability whenever customer or isBonus changes
@@ -486,18 +558,78 @@ export default function TransactionForm({ customers, products, defaultCustomerId
 
         <div>
           <label className="text-[11px] font-bold text-slate-600 uppercase tracking-[0.15em]">Pelanggan</label>
-          <select
-            className="mt-2 w-full rounded-lg border border-[#dbe4f0] bg-white px-4 py-3 text-sm text-slate-900 outline-none focus:border-[#2563eb] focus:ring-4 focus:ring-blue-100/60 transition"
-            value={customerId}
-            onChange={e => setCustomerId(e.target.value)}
-            required
-          >
-            <option value="">-- Pilih Pelanggan --</option>
-            {customers.map(c => (
-              <option key={c.id} value={c.id}>{c.nama}</option>
-            ))}
-          </select>
+          <div ref={comboboxRef} className="relative mt-2">
+            {/* Hidden input for form validation */}
+            <input type="hidden" value={customerId} required />
+
+            <div className={`flex items-center gap-2 w-full rounded-lg border bg-white px-3 py-2.5 transition-all ${
+              showCustomerDropdown ? 'border-[#2563eb] ring-4 ring-blue-100/60' : 'border-[#dbe4f0]'
+            } ${selectedCustomer ? 'bg-blue-50/30' : 'bg-white'}`}>
+              <Search className="w-4 h-4 text-slate-400 shrink-0" />
+              <input
+                type="text"
+                className="flex-1 text-sm text-slate-900 outline-none bg-transparent placeholder:text-slate-400"
+                placeholder="Ketik nama pelanggan untuk mencari..."
+                value={customerSearch}
+                onChange={e => handleCustomerSearchChange(e.target.value)}
+                onFocus={() => {
+                  if (customerSearch.trim()) searchCustomers(customerSearch);
+                  setShowCustomerDropdown(true);
+                }}
+              />
+              {customerSearchLoading && (
+                <span className="w-3.5 h-3.5 border-2 border-blue-400 border-t-transparent rounded-full animate-spin shrink-0" />
+              )}
+              {selectedCustomer && !customerSearchLoading && (
+                <button type="button" onClick={handleCustomerClear} className="shrink-0 text-slate-400 hover:text-red-500 transition-colors">
+                  <X className="w-4 h-4" />
+                </button>
+              )}
+              {!selectedCustomer && !customerSearchLoading && (
+                <ChevronDown className="w-4 h-4 text-slate-300 shrink-0" />
+              )}
+            </div>
+
+            {/* Selected customer badge */}
+            {selectedCustomer && (
+              <div className="mt-1.5 flex items-center gap-1.5 text-[11px] text-blue-700 font-semibold bg-blue-50 border border-blue-100 px-2.5 py-1 rounded-lg w-fit">
+                <span className="w-2 h-2 rounded-full bg-blue-500" />
+                {selectedCustomer.nama}
+              </div>
+            )}
+
+            {/* Dropdown results */}
+            {showCustomerDropdown && (customerResults.length > 0 || (!customerSearchLoading && customerSearch.trim())) && (
+              <div className="absolute z-50 w-full mt-1 bg-white border border-[#dbe4f0] rounded-lg shadow-lg overflow-hidden">
+                {customerResults.length === 0 ? (
+                  <div className="px-4 py-3 text-xs text-slate-400 text-center">
+                    Tidak ada pelanggan ditemukan untuk &quot;{customerSearch}&quot;
+                  </div>
+                ) : (
+                  <ul className="max-h-52 overflow-y-auto divide-y divide-slate-50">
+                    {customerResults.map(c => (
+                      <li key={c.id}>
+                        <button
+                          type="button"
+                          onClick={() => handleCustomerSelect(c)}
+                          className={`w-full text-left px-4 py-2.5 text-sm hover:bg-blue-50 transition-colors flex items-center gap-2 ${
+                            c.id === customerId ? 'bg-blue-50 text-blue-700 font-bold' : 'text-slate-700'
+                          }`}
+                        >
+                          <span className="w-6 h-6 rounded-md bg-slate-100 text-slate-600 text-[10px] font-extrabold flex items-center justify-center shrink-0">
+                            {c.nama.charAt(0).toUpperCase()}
+                          </span>
+                          <span className="font-semibold truncate">{c.nama}</span>
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+            )}
+          </div>
         </div>
+
 
         <div className="grid gap-4 sm:grid-cols-2">
           <div>
