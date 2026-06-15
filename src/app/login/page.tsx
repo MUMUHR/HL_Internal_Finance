@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { createClient } from '@/lib/supabase/client';
 import BrandPanel from '@/components/ui/BrandPanel';
 import { useRouter } from 'next/navigation';
+import HLLoader from '@/components/ui/HLLoader';
 
 export default function LoginPage() {
   const [email, setEmail] = useState('');
@@ -27,6 +28,8 @@ export default function LoginPage() {
         return;
       }
 
+      // Flag for LoginTransition animation on the next page
+      sessionStorage.setItem('hl_login_success', '1');
       router.push('/dashboard');
 
     } catch (err) {
@@ -111,7 +114,12 @@ export default function LoginPage() {
               disabled={loading}
               className="w-full h-11 rounded-md bg-[#3b66f5] hover:bg-[#2c4fe0] text-white text-sm font-medium transition-colors disabled:opacity-70 mt-2 flex justify-center items-center gap-2"
             >
-              {loading ? 'Sedang masuk...' : 'Masuk'}
+              {loading ? (
+                <span className="flex items-center justify-center gap-2">
+                  <HLLoader color="white" size="xs" />
+                  Sedang masuk...
+                </span>
+              ) : 'Masuk'}
             </button>
           </form>
 

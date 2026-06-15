@@ -5,10 +5,12 @@ import { useRouter } from 'next/navigation';
 import { createClient } from '@/lib/supabase/client';
 import Sidebar from '@/components/ui/Sidebar';
 import TopNavbar from '@/components/ui/TopNavbar';
+import LoginTransition from '@/components/ui/LoginTransition';
+
 
 export default function ClientLayout({ children }: { children: React.ReactNode }) {
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
-  const [isLogoutModalOpen, setIsLogoutModalOpen] = useState(false); 
+  const [isLogoutModalOpen, setIsLogoutModalOpen] = useState(false);
   const router = useRouter();
 
 
@@ -21,20 +23,23 @@ export default function ClientLayout({ children }: { children: React.ReactNode }
 
   return (
     <div className="flex h-screen overflow-hidden bg-[#f8fafc]">
+      {/* Login success transition overlay */}
+      <LoginTransition />
+
+      {/* Sidebar Overlay (Mobile) */}
       {isSidebarOpen && (
-        <div 
+        <div
           className="fixed inset-0 bg-slate-900/50 z-40 lg:hidden transition-opacity"
           onClick={() => setIsSidebarOpen(false)}
         />
       )}
 
 
-      <div className={`fixed inset-y-0 left-0 z-50 transform transition-transform duration-300 lg:relative lg:translate-x-0 ${
-        isSidebarOpen ? 'translate-x-0' : '-translate-x-full'
-      }`}>
-        <Sidebar 
-          onClose={() => setIsSidebarOpen(false)} 
-          onLogoutClick={() => setIsLogoutModalOpen(true)} 
+      <div className={`fixed inset-y-0 left-0 z-50 transform transition-transform duration-300 lg:relative lg:translate-x-0 ${isSidebarOpen ? 'translate-x-0' : '-translate-x-full'
+        }`}>
+        <Sidebar
+          onClose={() => setIsSidebarOpen(false)}
+          onLogoutClick={() => setIsLogoutModalOpen(true)}
         />
       </div>
 
@@ -48,29 +53,29 @@ export default function ClientLayout({ children }: { children: React.ReactNode }
         </main>
       </div>
 
-      
+
       {isLogoutModalOpen && (
         <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 LayerUtamaModal">
-        
-          <div 
+
+          <div
             className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm transition-opacity"
-            onClick={() => setIsLogoutModalOpen(false)} 
+            onClick={() => setIsLogoutModalOpen(false)}
           />
 
- 
+
           <div className="relative bg-white rounded-2xl p-6 shadow-2xl max-w-sm w-full border border-slate-100 transform scale-100 transition-all text-center z-10 animate-in fade-in zoom-in-95 duration-150">
-            
+
             <div className="w-12 h-12 bg-red-50 text-red-600 rounded-full flex items-center justify-center mx-auto mb-4">
               <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
                 <path strokeLinecap="round" strokeLinejoin="round" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
               </svg>
             </div>
 
-         
+
             <h3 className="text-lg font-bold text-slate-800">Yakin ingin logout?</h3>
             <p className="text-sm text-slate-500 mt-2">Anda harus memasukkan kembali akun Anda untuk mengakses sistem HL Management.</p>
 
-       
+
             <div className="flex gap-3 mt-6">
               <button
                 onClick={() => setIsLogoutModalOpen(false)}

@@ -6,10 +6,13 @@ export default function BrandPanel() {
     <>
       {/* Mobile/Tablet Version */}
       <div className=" lg:hidden w-full bg-gradient-to-br from-[#4a6cf7] to-[#2c4fe0] p-6 sm:p-8 flex flex-col justify-center items-center text-center">
-        <div className="flex items-center justify-center w-8 h-8 rounded bg-white text-blue-600 mb-4 shadow-sm">
-          <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-            <polyline points="23 6 13.5 15.5 8.5 10.5 1 18"></polyline>
-            <polyline points="17 6 23 6 23 12"></polyline>
+        {/* Premium HL Logo Badge — Mobile */}
+        <div className="flex items-center justify-center w-11 h-11 rounded-2xl mb-4 shadow-lg"
+             style={{ background: 'linear-gradient(135deg, rgba(255,255,255,0.28) 0%, rgba(255,255,255,0.10) 100%)', border: '1px solid rgba(255,255,255,0.3)', boxShadow: '0 4px 16px rgba(0,0,0,0.2), inset 0 1px 0 rgba(255,255,255,0.35)' }}>
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
+            <polyline points="3,17 8,10 13,13 21,5" stroke="white" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" opacity="0.85"/>
+            <polyline points="16,5 21,5 21,10" stroke="white" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" opacity="0.85"/>
+            <text x="3" y="23" fontSize="7" fill="white" fontWeight="900" opacity="0.6" fontFamily="system-ui, sans-serif">HL</text>
           </svg>
         </div>
         <h1 className="text-2xl sm:text-3xl font-medium text-white leading-tight mb-3 tracking-wide">
@@ -30,10 +33,13 @@ export default function BrandPanel() {
 
       <div className="relative z-10 w-full max-w-lg mx-auto flex flex-col h-full mt-10">
         
-        <div className="flex items-center justify-center w-10 h-10 rounded bg-white text-blue-600 mb-12 shadow-sm">
-          <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-            <polyline points="23 6 13.5 15.5 8.5 10.5 1 18"></polyline>
-            <polyline points="17 6 23 6 23 12"></polyline>
+        {/* Premium HL Logo Badge — Desktop */}
+        <div className="flex items-center justify-center w-12 h-12 rounded-2xl mb-12 shadow-lg"
+             style={{ background: 'linear-gradient(135deg, rgba(255,255,255,0.28) 0%, rgba(255,255,255,0.10) 100%)', border: '1px solid rgba(255,255,255,0.3)', boxShadow: '0 4px 20px rgba(0,0,0,0.2), inset 0 1px 0 rgba(255,255,255,0.35)' }}>
+          <svg width="26" height="26" viewBox="0 0 26 26" fill="none">
+            <polyline points="3,19 9,11 14,14.5 23,5" stroke="white" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" opacity="0.85"/>
+            <polyline points="18,5 23,5 23,11" stroke="white" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" opacity="0.85"/>
+            <text x="3" y="25" fontSize="7.5" fill="white" fontWeight="900" opacity="0.6" fontFamily="system-ui, sans-serif">HL</text>
           </svg>
         </div>
 

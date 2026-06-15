@@ -199,7 +199,7 @@ export default function ReportsClient({ transactions, customers }: Props) {
               <button
                 key={val}
                 onClick={() => setReportType(val)}
-                className={`px-4 py-2 rounded-lg text-sm font-semibold transition-all ${reportType === val ? 'bg-sky-600 text-white shadow' : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-50'
+                className={`px-4 py-2 rounded-lg text-sm font-semibold transition-all ${reportType === val ? 'bg-[#2563eb] text-white shadow' : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-50'
                   }`}
               >
                 {label}
@@ -275,16 +275,16 @@ export default function ReportsClient({ transactions, customers }: Props) {
 
       {/* LM / BR breakdown */}
       {reportType !== 'type' && (
-        <div className="card p-5">
-          <p className="text-xs font-semibold text-slate-500 uppercase tracking-wide mb-4">Omzet Lunas per Tipe</p>
+        <div className="card p-5 bg-[#172033]">
+          <p className="text-xs font-semibold text-white uppercase tracking-wide mb-4">Omzet Lunas per Tipe</p>
           <div className="flex gap-8">
             <div>
               <span className="badge-lm mr-2">LM</span>
-              <span className="font-bold text-slate-800 text-lg">{formatRupiah(summary.omzetLm)}</span>
+              <span className="font-bold text-white text-lg">{formatRupiah(summary.omzetLm)}</span>
             </div>
             <div>
               <span className="badge-br mr-2">BR</span>
-              <span className="font-bold text-slate-800 text-lg">{formatRupiah(summary.omzetBr)}</span>
+              <span className="font-bold text-white text-lg">{formatRupiah(summary.omzetBr)}</span>
             </div>
           </div>
         </div>

@@ -4,7 +4,8 @@
 
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { Printer, ArrowLeft, Loader2 } from 'lucide-react';
+import { Printer, ArrowLeft } from 'lucide-react';
+import HLLoader from '@/components/ui/HLLoader';
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 import type {
@@ -192,8 +193,8 @@ export default function PreviewPage() {
 
   if (isLoading) {
     return (
-      <div className="h-screen w-full flex flex-col items-center justify-center bg-[#f6f8fb] gap-3 px-4 text-center">
-        <Loader2 className="w-8 h-8 text-[#2563eb] animate-spin" />
+      <div className="h-screen w-full flex flex-col items-center justify-center bg-[#f6f8fb] gap-4 px-4 text-center">
+        <HLLoader color="blue" size="lg" />
         <p className="text-sm font-bold text-slate-500">Mempersiapkan Lembar Cetak...</p>
       </div>
     );
@@ -231,7 +232,7 @@ export default function PreviewPage() {
           >
             {isExporting ? (
               <>
-                <Loader2 className="w-4 h-4 animate-spin shrink-0" />
+                <HLLoader color="white" size="xs" />
                 Mengekspor Dokumen...
               </>
             ) : (

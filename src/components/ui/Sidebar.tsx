@@ -15,7 +15,7 @@ const navItems = [
   },
   {
     href: '/customers',
-    label: 'Pelanggan',
+    label: 'Customer',
     icon: (
       <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
         <path strokeLinecap="round" strokeLinejoin="round" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z" />
@@ -33,7 +33,7 @@ const navItems = [
   },
   {
     href: '/transactions',
-    label: 'Transaksi (Bon)',
+    label: 'Bon',
     icon: (
       <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
         <path strokeLinecap="round" strokeLinejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
@@ -60,22 +60,30 @@ export default function Sidebar({ onClose, onLogoutClick }: SidebarProps) {
   const pathname = usePathname();
 
   return (
-    <div className="w-64 flex-shrink-0 bg-[#2563eb] flex flex-col h-full shadow-2xl lg:shadow-none">
-      
+    <div className="w-50 flex-shrink-0 bg-[#2563eb] flex flex-col h-full shadow-2xl lg:shadow-none">
+
       {/* Brand & Close Button */}
-      <div className="px-5 py-[15.9px] flex items-center justify-between">
+      <div className="px-5 py-[14.1px] flex items-center justify-between">
         <div className="flex items-center gap-3">
-          <div className="w-8 h-8 rounded-lg bg-white/20 flex items-center justify-center flex-shrink-0">
-            <span className="text-white text-xs font-black tracking-tight">HL</span>
+
+          <div className="relative w-9 h-9 rounded-xl flex items-center justify-center flex-shrink-0"
+            style={{ background: 'linear-gradient(135deg, rgba(255,255,255,0.28) 0%, rgba(255,255,255,0.10) 100%)', border: '1px solid rgba(255,255,255,0.25)', boxShadow: '0 2px 8px rgba(0,0,0,0.15), inset 0 1px 0 rgba(255,255,255,0.3)' }}>
+
+            <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
+              <polyline points="2,14 7,8 11,11 18,4" stroke="white" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" opacity="0.7" />
+              <polyline points="14,4 18,4 18,8" stroke="white" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" opacity="0.7" />
+
+              <text x="3" y="19" fontSize="6" fill="white" fontWeight="800" opacity="0.55" fontFamily="system-ui">HL</text>
+            </svg>
           </div>
           <div>
-            <p className="text-sm font-bold text-white leading-tight">HL Management</p>
-            <p className="text-[11px] text-blue-200 leading-tight">Sales & Receivables</p>
+            <p className="text-sm font-bold text-white leading-tight tracking-wide">HL Management</p>
+            <p className="text-[11px] text-blue-200 leading-tight">Sales &amp; Receivables</p>
           </div>
         </div>
 
         {/* Tombol Close (Hanya muncul di Mobile/Tablet) */}
-        <button 
+        <button
           onClick={onClose}
           className="lg:hidden w-8 h-8 flex items-center justify-center rounded-lg bg-white/10 text-white hover:bg-white/20"
         >
@@ -99,11 +107,10 @@ export default function Sidebar({ onClose, onLogoutClick }: SidebarProps) {
                 key={item.href}
                 href={item.href}
                 onClick={onClose}
-                className={`relative flex items-center gap-3 px-3 py-3 rounded-md text-sm font-medium transition-all duration-150 ${
-                  isActive
-                    ? 'bg-blue-50 text-blue-600'
-                    : 'text-slate-500 hover:bg-slate-50 hover:text-slate-700'
-                }`}
+                className={`relative flex items-center gap-3 px-3 py-3 rounded-md text-sm font-medium transition-all duration-150 ${isActive
+                  ? 'bg-blue-50 text-blue-600'
+                  : 'text-slate-500 hover:bg-slate-50 hover:text-slate-700'
+                  }`}
               >
                 {isActive && (
                   <span className="absolute left-0 top-1/2 -translate-y-1/2 w-1 h-8 bg-blue-600 rounded-r-full" />

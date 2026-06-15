@@ -5,7 +5,8 @@ import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { createClient } from '@/lib/supabase/client';
 import { formatNumber } from '@/utils/finance';
-import { User, Award, Plus, Trash2, Percent, AlertCircle, Loader2, Sparkles, CheckCircle2 } from 'lucide-react';
+import { User, Award, Plus, Trash2, Percent, AlertCircle, Sparkles, CheckCircle2 } from 'lucide-react';
+import HLLoader from '@/components/ui/HLLoader';
 import Swal from 'sweetalert2';
 
 interface CustomerData {
@@ -201,7 +202,7 @@ export default function CustomerForm({ customer }: { customer?: CustomerData }) 
         >
           {loading ? (
             <>
-              <Loader2 className="w-3.5 h-3.5 animate-spin stroke-[2.5]" />
+              <HLLoader color="white" size="xs" />
               Menyimpan...
             </>
           ) : customer?.id ? (

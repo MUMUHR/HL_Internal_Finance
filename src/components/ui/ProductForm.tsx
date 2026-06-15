@@ -4,7 +4,8 @@ import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { createClient } from '@/lib/supabase/client';
 import { formatNumber } from '@/utils/finance';
-import { Package, Tag, Layers, Loader2, AlertTriangle } from 'lucide-react';
+import { Package, Tag, Layers, AlertTriangle } from 'lucide-react';
+import HLLoader from '@/components/ui/HLLoader';
 import Swal from 'sweetalert2';
 
 interface ProductData {
@@ -214,7 +215,7 @@ export default function ProductForm({ product }: { product?: ProductData }) {
           disabled={loading}
           className="inline-flex items-center justify-center gap-2 rounded-lg bg-[#2563eb] px-5 py-3 text-sm font-bold text-white transition hover:bg-[#1d4ed8] disabled:opacity-50"
         >
-          {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : null}
+          {loading ? <HLLoader color="white" size="xs" /> : null}
           {loading ? 'Menyimpan...' : product?.id ? 'Simpan Perubahan' : 'Tambah Produk'}
         </button>
         <button

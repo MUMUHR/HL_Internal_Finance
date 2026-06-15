@@ -17,6 +17,7 @@ import {
 import { Customer, Product } from '@/types';
 import { Plus, Trash2, Wallet, AlertTriangle, Gift, Minus, Search, X, ChevronDown } from 'lucide-react';
 import Swal from 'sweetalert2';
+import HLLoader from '@/components/ui/HLLoader';
 
 interface LineItem {
   id: string;
@@ -578,7 +579,7 @@ export default function TransactionForm({ customers: _legacyCustomers, products,
                 }}
               />
               {customerSearchLoading && (
-                <span className="w-3.5 h-3.5 border-2 border-blue-400 border-t-transparent rounded-full animate-spin shrink-0" />
+                <HLLoader color="blue" size="xs" />
               )}
               {selectedCustomer && !customerSearchLoading && (
                 <button type="button" onClick={handleCustomerClear} className="shrink-0 text-slate-400 hover:text-red-500 transition-colors">

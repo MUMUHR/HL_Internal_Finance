@@ -21,7 +21,6 @@ export default function TransactionDetailClient({ transaction: tx }: Props) {
   const [showPayment, setShowPayment] = useState(false);
   const [loadingPayment, setLoadingPayment] = useState(false);
   const [deleting, setDeleting] = useState(false);
-  const [confirmDelete, setConfirmDelete] = useState(false);
 
   async function handlePayment(date: string) {
     setLoadingPayment(true);
@@ -37,11 +36,46 @@ export default function TransactionDetailClient({ transaction: tx }: Props) {
   }
 
   async function handleDelete() {
+    const result = await Swal.fire({
+      title: 'Hapus Transaksi?',
+      html: `
+        <div style="text-align:left; padding: 4px 0">
+          <p style="margin:0 0 12px; color:#475569; font-size:14px">Transaksi berikut akan dihapus secara permanen:</p>
+          <div style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:10px; padding:12px 16px; margin-bottom:4px">
+            <p style="margin:0 0 4px; font-size:13px; font-weight:800; color:#0f172a">${tx.nomor_bon}</p>
+            <p style="margin:0; font-size:12px; color:#64748b">${tx.customer?.nama ?? ''} · ${formatDate(tx.tanggal)}</p>
+          </div>
+        </div>
+      `,
+      icon: 'warning',
+      iconColor: '#ef4444',
+      showCancelButton: true,
+      confirmButtonText: 'Ya, Hapus!',
+      cancelButtonText: 'Batal',
+      confirmButtonColor: '#ef4444',
+      cancelButtonColor: '#94a3b8',
+      focusCancel: true,
+      reverseButtons: true,
+      customClass: {
+        popup: 'swal-popup-rounded',
+        confirmButton: 'swal-confirm-btn',
+        cancelButton: 'swal-cancel-btn',
+      },
+    });
+
+    if (!result.isConfirmed) return;
+
     setDeleting(true);
     const supabase = createClient();
     await supabase.from('transactions').update({ is_deleted: true }).eq('id', tx.id);
-    await Swal.fire({ title: 'Dihapus!', text: 'Transaksi berhasil dihapus.', icon: 'success', timer: 1500, showConfirmButton: false });
-    router.refresh();
+    setDeleting(false);
+    await Swal.fire({
+      title: 'Terhapus!',
+      text: 'Transaksi berhasil dihapus.',
+      icon: 'success',
+      timer: 1500,
+      showConfirmButton: false,
+    });
     router.push('/transactions');
   }
 
@@ -175,23 +209,17 @@ export default function TransactionDetailClient({ transaction: tx }: Props) {
               </button>
             )}
 
-            {!confirmDelete ? (
-              <button 
-                onClick={() => setConfirmDelete(true)} 
-                className="inline-flex items-center justify-center gap-2 rounded-xl border border-red-200 bg-red-50 px-3 py-2.5 text-xs font-bold text-red-600 hover:bg-red-100/70 transition-colors"
-              >
+            <button
+              onClick={handleDelete}
+              disabled={deleting}
+              className="inline-flex items-center justify-center gap-2 rounded-xl border border-red-200 bg-red-50 px-3 py-2.5 text-xs font-bold text-red-600 hover:bg-red-100 active:scale-95 transition-all disabled:opacity-50 disabled:cursor-not-allowed"
+            >
+              {deleting ? (
+                <span className="w-4 h-4 border-2 border-red-400 border-t-transparent rounded-full animate-spin" />
+              ) : (
                 <Trash2 className="w-4 h-4" />
-              </button>
-            ) : (
-              <div className="flex items-center gap-2 bg-red-50 border border-red-200 rounded-xl px-3 py-1.5 animate-fade-in">
-                <span className="text-[11px] text-red-700 font-bold">Hapus permanen?</span>
-                <button onClick={handleDelete} disabled={deleting} className="text-[11px] font-black text-red-600 hover:underline">
-                  {deleting ? '...' : 'Ya'}
-                </button>
-                <span className="text-slate-300">|</span>
-                <button onClick={() => setConfirmDelete(false)} className="text-[11px] font-bold text-slate-500 hover:text-slate-700">Batal</button>
-              </div>
-            )}
+              )}
+            </button>
           </div>
         </div>
 
