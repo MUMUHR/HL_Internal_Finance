@@ -60,7 +60,7 @@ export default function Sidebar({ onClose, onLogoutClick }: SidebarProps) {
   const pathname = usePathname();
 
   return (
-    <div className="w-50 flex-shrink-0 bg-[#2563eb] flex flex-col h-full shadow-2xl lg:shadow-none">
+    <div className="w-64 flex-shrink-0 bg-[#2563eb] flex flex-col h-full shadow-2xl lg:shadow-none">
 
       {/* Brand & Close Button */}
       <div className="px-5 py-[14.1px] flex items-center justify-between">
