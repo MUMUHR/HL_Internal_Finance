@@ -363,7 +363,7 @@ export default function DashboardClient({ kpi, chartData, pieData, counts, recen
                   tick={{ fontSize: 8, fill: '#94a3b8', fontWeight: 600 }}
                   axisLine={false}
                   tickLine={false}
-                  tickFormatter={(v) => formatAxis(Number(v))}
+                  tickFormatter={(v: any) => formatAxis(Number(v))}
                   width={60}
                 />
                 <Tooltip content={<ChartTooltip />} />
@@ -444,7 +444,7 @@ export default function DashboardClient({ kpi, chartData, pieData, counts, recen
                   tick={{ fontSize: 9, fill: '#94a3b8', fontWeight: 600 }}
                   axisLine={false}
                   tickLine={false}
-                  tickFormatter={v => formatCompactRupiah(v).replace('Rp ', '')}
+                  tickFormatter={(v: any) => formatCompactRupiah(v).replace('Rp ', '')}
                   dx={-5}
                 />
                 <Tooltip content={<ChartTooltip />} />

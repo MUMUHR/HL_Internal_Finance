@@ -4,6 +4,24 @@ Aplikasi web modern untuk mengelola penjualan, pelanggan, produk, transaksi, dan
 
 ---
 
+## 📖 Ringkasan Aplikasi (Penjelasan Mudah Untuk Klien / Owner)
+
+**Apa itu HL Internal Finance?**
+Aplikasi ini adalah "buku kas digital" sekaligus sistem manajemen penjualan yang dirancang khusus agar operasional bisnis berjalan lebih rapi, cepat, dan tanpa pusing. Anda tidak perlu lagi menghitung harga diskon menggunakan kalkulator atau membuka-buka buku catatan tebal untuk mencari siapa pelanggan yang belum melunasi tagihannya. Semuanya kini diurus secara otomatis!
+
+**Apa Saja Keuntungan Menggunakan Aplikasi Ini?**
+1. **Kalkulator Diskon Otomatis:** Saat Anda mencatat transaksi nota baru, sistem akan langsung menghitung total tagihan setelah dipotong diskon khusus yang dimiliki pelanggan tersebut (baik untuk tipe produk LM maupun BR) serta ongkos kirim.
+2. **Pantau Hutang & Piutang Anti-Ribet:** Setiap penjualan bisa ditandai sebagai **Lunas** atau **Belum Lunas (Piutang)**. Anda bisa dengan mudah memantau pelanggan mana saja yang masih punya tunggakan dan mencatat cicilan/pelunasannya. Laba (keuntungan bersih) bisnis Anda baru akan dihitung dari uang yang benar-benar sudah diterima (*cash basis*).
+3. **Sistem Bonus Loyalitas Otomatis:** Tidak perlu repot mencatat akumulasi belanja setiap orang. Sistem akan menjumlahkan total pembelanjaan pelanggan secara otomatis. Jika pembelanjaan mereka sudah mencapai target (threshold), sistem akan memberi peringatan bahwa pelanggan tersebut berhak mendapat bonus, lengkap dengan hitungannya!
+4. **Laporan Keuangan Langsung Jadi:** Ingin tahu total penjualan bulan ini? Ingin melihat grafik pendapatan? Anda bisa melihat semua rangkumannya di halaman utama (*Dashboard*). Anda juga bisa men-download Laporan Keuangan dalam bentuk PDF yang rapi untuk dicetak kapan saja.
+
+**Cara Kerjanya Sangat Sederhana:**
+1. **Login** menggunakan akun Anda.
+2. Daftarkan barang dagangan Anda di menu **Produk** dan data pembeli di menu **Pelanggan**.
+3. Setiap kali ada orderan masuk, cukup catat di menu **Transaksi**. Sistem akan melakukan semua proses hitung-menghitung dan pembuatan laporan secara otomatis!
+
+---
+
 ## 📋 Daftar Isi
 
 - [Demo Credentials](#-demo-credentials)
@@ -21,13 +39,10 @@ Aplikasi web modern untuk mengelola penjualan, pelanggan, produk, transaksi, dan
 
 **Gunakan kredensial berikut untuk login:**
 
-| Field | Value |
-|-------|-------|
-| **Email** | `admin@hl.com` |
-| **Password** | `HLFinance123` |
-
-> ✅ **Catatan:** Saat pertama kali login, pastikan akun sudah dikonfirmasi di Supabase
-
+|     Field     |     Value         |
+|---------------|-------------------|
+| **Email**     | `admin@hl.com`    |
+| **Password**  | `HLFinance123`    |
 ---
 
 ## ✨ Fitur Utama
@@ -133,7 +148,7 @@ NEXT_PUBLIC_SUPABASE_ANON_KEY=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...
 
 Di Supabase Dashboard → SQL Editor:
 1. Buat query baru
-2. Paste seluruh isi file `supabase/migrations/001_initial_schema.sql`
+2. Paste seluruh isi file `supabase/migrations/00_init_database.sql`
 3. Jalankan (Run)
 
 #### 5. **Buat User Admin (Demo User)**
@@ -148,7 +163,7 @@ Di Supabase Dashboard → SQL Editor:
 
 **Opsi B: Supabase CLI**
 ```bash
-supabase auth add-user --email admin@hl.com --password HLFinance123!
+supabase auth add-user --email admin@hl.com --password HLFinance123
 ```
 
 #### 6. **Jalankan Development Server**
@@ -171,7 +186,7 @@ npm start
 ### Login
 1. Buka aplikasi di `http://localhost:3000`
 2. Masuk ke halaman login
-3. Gunakan email: `admin@hl.com` dan password: `HLFinance123!`
+3. Gunakan email: `admin@hl.com` dan password: `HLFinance123`
 4. Klik **Login**
 
 ### Dashboard
@@ -389,7 +404,7 @@ hl-finance/
 │
 ├── supabase/
 │   └── migrations/
-│       └── 001_initial_schema.sql  # Database schema
+│       └── 00_init_database.sql    # Combined database schema, indexes, functions, & RLS
 │
 ├── .env.local                  # Environment variables (LOCAL ONLY)
 ├── .env.local.example          # Example env template
